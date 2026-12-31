@@ -16,7 +16,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | **Wi-Fi** | Intel Wi-Fi 6E AX210 160MHz | `8086:2725` (`\_SB.PC00.RP08.PXSX`) |
 | **Bluetooth** | Intel Wireless Bluetooth | `8087:0032` (USB) |
 | **Ethernet** | Realtek PCIe GbE (`RTL8111`/`RTL8168`) | `10EC:8168` (`\_SB.PC00.RP15.PXSX`) |
-| **Audio** | Realtek ALC256 (`AppleALC` `layout-id = 77`) | `10EC:0256` / HDA `8086:43C8` |
+| **Audio** | Realtek ALC256 (`AppleALC` `layout-id = 100`) | `10EC:0256` / HDA `8086:43C8` |
 | **Trackpad** | ASUS Precision Touchpad (`ELAN1203`, I2C HID) | `\_SB.PC00.I2C0.TPD0` (`8086:43E8`, `INT34C6`) |
 | **Keyboard** | Standard PS/2 Keyboard | `MSFT0001` (`\_SB.PC00.LPCB.PS2K`) |
 | **Storage** | Samsung PM951 256 GB NVMe (macOS) + Intel 670p 512 GB NVMe | `RP17.PXSX` / `PEG0.PEGP` |
@@ -31,7 +31,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Trackpad (`ELAN1203`)** — Fixed via `SSDT-TPD0.aml` + `I2C0.TPD0._STA → XSTA` rename + `VoodooI2C` 2.9.1 / `VoodooI2CHID` / `VoodooInput` (full Precision multitouch, polling mode).
 - [x] **Internal Keyboard (`MSFT0001`)** — Working via `VoodooPS2Controller` + `VoodooPS2Keyboard`.
 - [x] **Ethernet (`RTL8111`)** — Working on `en0` via `RealtekRTL8111.kext`.
-- [x] **Audio (`ALC256`)** — Internal speakers, headphones, and **internal Microphone Array confirmed working** via `AppleALC` (`layout-id = 77`, enabling Pin `0x12` DMIC array).
+- [x] **Audio (`ALC256`)** — Internal speakers (`0x14`) and internal Microphone Array (`0x12` DMIC) working; switched `AppleALC` to **`layout-id = 100`** (adds Realtek `ALC256` COEF verbs `0x10=0x0020` & `0x45=0x5089` for 3.5mm combo headphone jack `0x21` + headset mic `0x19`). Ready to verify 3.5mm jack & USB-C audio.
 - [x] **Bluetooth (`8087:0032`)** — Controller active via `IntelBluetoothFirmware` + `IntelBTPatcher` + `BlueToolFixup`.
 - [x] **Battery & Power Status** — Battery percentage, charging state, and cycle info reporting via `SMCBatteryManager`.
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
@@ -90,4 +90,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `e2b642e` | Replace `UTBDefault.kext` with hardware-exact `UTBMap.kext` (from OEM `xh_thdd4` ACPI: `XHCI` 9 ports incl. `SS01–SS03`, `TXHC` `SS01` Type-C+Sw) to restore USB 3.0+ ports |
 | `4ae8e5e` | Mark `UTBMap.kext` (USB 3.2 Type-A + USB-C SuperSpeed data) verified and move external HDMI/USB-C display to Not Working in `README.md` |
 | `cac07af` | Add 8-bit Force-RGB Display Override (`Tools/display-override/DisplayProductID-1`) for built-in Intel iGPU HDMI (`DDI B` / `KK TV`) to fix YCbCr magenta/cyan chroma inversion and broken `1920×1200@30Hz` default |
-| *(latest)* | Mark built-in HDMI (`KK TV (RGB)`) verified working and add automatic once-per-boot Wi-Fi kickstart in `Tools/tuf-fnkeys/tuf-fnkeys.m` for `ForbiddenItlwm`'s `SCAN_MANAGER_STATE_HALTED` boot race |
+| `fd9dda4` | Mark built-in HDMI (`KK TV (RGB)`) verified working and add automatic once-per-boot Wi-Fi kickstart in `Tools/tuf-fnkeys/tuf-fnkeys.m` for `ForbiddenItlwm`'s `SCAN_MANAGER_STATE_HALTED` boot race |
+| *(latest)* | Switch `AppleALC` `ALC256` `layout-id` to `100` (adds COEF verbs `0x10=0x0020` & `0x45=0x5089` for 3.5mm headphone combo jack while keeping `0x14` speakers + `0x12` internal mic) and add `TXHC.HS01` to `UTBMap.kext` for USB-C USB 2.0 audio dongles |

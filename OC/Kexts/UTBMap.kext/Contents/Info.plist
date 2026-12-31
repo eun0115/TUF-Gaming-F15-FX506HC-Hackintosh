@@ -142,6 +142,15 @@
 				<data>AgAAAA==</data>
 				<key>ports</key>
 				<dict>
+					<key>HS01</key>
+					<dict>
+						<key>Comment</key>
+						<string>USB-C / Thunderbolt 4 Port (TXHC USB 2.0)</string>
+						<key>UsbConnector</key>
+						<integer>9</integer>
+						<key>port</key>
+						<data>AQAAAA==</data>
+					</dict>
 					<key>SS01</key>
 					<dict>
 						<key>Comment</key>
