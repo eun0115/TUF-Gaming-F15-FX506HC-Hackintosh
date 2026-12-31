@@ -46,12 +46,13 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 
 ### In Progress / Needs Verification
 - [ ] **Function Keys (`F4`, `F6`, `F10`, `F11`)** — Upgraded `tuf-fnkeys` with native translucent macOS glass HUD (`F4` Mic Mute + `F9`/`F12`), safe instant-wake backlight toggle for `F6` (`DisplayServicesSetBrightness` `0.0` ↔ saved), safe Lock Screen + backlight off for `F11` (`SACLockScreenImmediate`, avoiding FX506 eDP S3 wake hang), and `Ctrl+Win+F24` Precision Touchpad macro inversion for `F10`. Ready to verify.
+- [ ] **Built-in HDMI Port (`DDI B` / `AppleIntelFramebuffer@1`)** — **Wired directly to Intel UHD iGPU** (verified live driving `KK TV`!). Factory TV EDID advertised broken `1920×1200 @ 29.63 Hz` + YCbCr 4:4:4 / 10-bit Deep Color, causing magenta/cyan chroma inversion. Created 8-bit Force-RGB override (`Tools/display-override/DisplayProductID-1`: `1366×768@60Hz`, `1920×1080@60Hz`, `1280×720@60Hz`, pure 8-bit RGB); ready to verify after reboot.
 - [ ] **Sleep / Wake** — `F11` uses safe Lock Screen + backlight off (`SACLockScreenImmediate`); S3 lid sleep untested (note: eDP Phase 1/2 retrain on wake is a known `WhateverXe` limitation).
 - [ ] **Webcam** — Enumerated on `XHCI.HS07` (Internal, `255`); real-world camera test pending.
 
 ### Not Working / Unsupported
-- [ ] **NVIDIA RTX 3050 Acceleration & Built-in HDMI Port** — Permanently unsupported in macOS (no Ampere drivers); dGPU is disabled via ACPI + `DeviceProperties`, and the chassis HDMI 2.0b port is wired directly to the RTX 3050.
-- [ ] **Native Thunderbolt 4 / USB4 PCIe Tunneling (`TDM0` `8086:9A1F`) & USB-C → HDMI Display Output** — TBT4 tunneling is unsupported on x86 macOS (`AppleThunderboltNHI` lacks Tiger Lake USB4 SCM support). USB-C/Thunderbolt SuperSpeed **data** (`TXHC` `8086:9A17`) works cleanly, while USB-C → HDMI video output produced glitchy/no macOS display (`DFLEXDPSP = 0x1` / no DP-Alt HPD) and is left out of scope.
+- [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers); disabled via ACPI + `DeviceProperties`.
+- [ ] **Native Thunderbolt 4 / USB4 PCIe Tunneling (`TDM0` `8086:9A1F`) & USB-C Video Output** — TBT4 tunneling is unsupported on x86 macOS (`AppleThunderboltNHI` lacks Tiger Lake USB4 SCM support). USB-C/Thunderbolt SuperSpeed **data** (`TXHC` `8086:9A17`) works cleanly; USB-C video output is left out of scope in favor of the built-in HDMI port.
 
 ---
 
@@ -87,4 +88,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `a97765f` | Switch `AppleALC` `ALC256` `layout-id` from `66` to `77` to enable Pin `0x12` built-in Microphone Array on FX506HC |
 | `ef820db` | Mark full brightness, internal microphone, and 144 Hz-only Display Override verified; document Tiger Lake `8086:9A1F` Thunderbolt 4 limitation in `README.md` |
 | `e2b642e` | Replace `UTBDefault.kext` with hardware-exact `UTBMap.kext` (from OEM `xh_thdd4` ACPI: `XHCI` 9 ports incl. `SS01–SS03`, `TXHC` `SS01` Type-C+Sw) to restore USB 3.0+ ports |
-| *(latest)* | Mark `UTBMap.kext` (USB 3.2 Type-A + USB-C SuperSpeed data) verified and move external HDMI/USB-C display to Not Working in `README.md` |
+| `4ae8e5e` | Mark `UTBMap.kext` (USB 3.2 Type-A + USB-C SuperSpeed data) verified and move external HDMI/USB-C display to Not Working in `README.md` |
+| *(latest)* | Add 8-bit Force-RGB Display Override (`Tools/display-override/DisplayProductID-1`) for built-in Intel iGPU HDMI (`DDI B` / `KK TV`) to fix YCbCr magenta/cyan chroma inversion and broken `1920×1200@30Hz` default |
