@@ -16,7 +16,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | **Wi-Fi** | Intel Wi-Fi 6E AX210 160MHz | `8086:2725` (`\_SB.PC00.RP08.PXSX`) |
 | **Bluetooth** | Intel Wireless Bluetooth | `8087:0032` (USB) |
 | **Ethernet** | Realtek PCIe GbE (`RTL8111`/`RTL8168`) | `10EC:8168` (`\_SB.PC00.RP15.PXSX`) |
-| **Audio** | Realtek ALC256 (`AppleALC` `layout-id = 66`) | `10EC:0256` / HDA `8086:43C8` |
+| **Audio** | Realtek ALC256 (`AppleALC` `layout-id = 77`) | `10EC:0256` / HDA `8086:43C8` |
 | **Trackpad** | ASUS Precision Touchpad (`ELAN1203`, I2C HID) | `\_SB.PC00.I2C0.TPD0` (`8086:43E8`, `INT34C6`) |
 | **Keyboard** | Standard PS/2 Keyboard | `MSFT0001` (`\_SB.PC00.LPCB.PS2K`) |
 | **Storage** | Samsung PM951 256 GB NVMe (macOS) + Intel 670p 512 GB NVMe | `RP17.PXSX` / `PEG0.PEGP` |
@@ -31,7 +31,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Trackpad (`ELAN1203`)** — Fixed via `SSDT-TPD0.aml` + `I2C0.TPD0._STA → XSTA` rename + `VoodooI2C` 2.9.1 / `VoodooI2CHID` / `VoodooInput` (full Precision multitouch, polling mode).
 - [x] **Internal Keyboard (`MSFT0001`)** — Working via `VoodooPS2Controller` + `VoodooPS2Keyboard`.
 - [x] **Ethernet (`RTL8111`)** — Working on `en0` via `RealtekRTL8111.kext`.
-- [x] **Audio (`ALC256`)** — Internal speakers, line input, and internal microphone detected via `AppleALC` (`layout-id = 66`).
+- [x] **Audio (`ALC256`)** — Switched from `layout-id = 66` (which disabled Pin `0x12` DMIC array) to ASUS `layout-id = 77` (enables Pin `0x12` Internal Microphone Array, `0x14` Speakers, `0x21` Headphones, `0x19` Headset Mic).
 - [x] **Bluetooth (`8087:0032`)** — Controller active via `IntelBluetoothFirmware` + `IntelBTPatcher` + `BlueToolFixup`.
 - [x] **Battery & Power Status** — Battery percentage, charging state, and cycle info reporting via `SMCBatteryManager`.
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
@@ -85,4 +85,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `6141832` | Document `/var/db/.com.apple.iokit.graphics` reset for 60 Hz black-screen recovery in `README.md` |
 | `21200a4` | Inject 144 Hz-only `CMN1521` EDID via `AAPL00,override-no-connect` in `OC/config.plist` |
 | `d12b2b3` | Fix `F6`/`F11` wake (DisplayServices backlight toggle + safe Lock Screen), add native macOS glass HUD for `F4`/`F6`/`F9`/`F12`, add `Ctrl+Win+F24` macro for `F10` trackpad toggle, and add `/Library/Displays` 144 Hz-only override plist |
-| `25b6869` | Add TGL PCH PWM backlight duty scaling (`#325`: `0xC8258` vs live `0xC8254 = 0x17700`) to `WhateverXe 0.9.0` for full 100% cold-boot brightness |
+| `8fd4f9f` | Update `README.md` with `#325` PWM full-brightness fix |
+| *(latest)* | Switch `AppleALC` `ALC256` `layout-id` from `66` to `77` to enable Pin `0x12` built-in Microphone Array on FX506HC |
