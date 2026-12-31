@@ -31,15 +31,15 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Trackpad (`ELAN1203`)** — Fixed via `SSDT-TPD0.aml` + `I2C0.TPD0._STA → XSTA` rename + `VoodooI2C` 2.9.1 / `VoodooI2CHID` / `VoodooInput` (full Precision multitouch, polling mode).
 - [x] **Internal Keyboard (`MSFT0001`)** — Working via `VoodooPS2Controller` + `VoodooPS2Keyboard`.
 - [x] **Ethernet (`RTL8111`)** — Working on `en0` via `RealtekRTL8111.kext`.
-- [x] **Audio (`ALC256`)** — Switched from `layout-id = 66` (which disabled Pin `0x12` DMIC array) to ASUS `layout-id = 77` (enables Pin `0x12` Internal Microphone Array, `0x14` Speakers, `0x21` Headphones, `0x19` Headset Mic).
+- [x] **Audio (`ALC256`)** — Internal speakers, headphones, and **internal Microphone Array confirmed working** via `AppleALC` (`layout-id = 77`, enabling Pin `0x12` DMIC array).
 - [x] **Bluetooth (`8087:0032`)** — Controller active via `IntelBluetoothFirmware` + `IntelBTPatcher` + `BlueToolFixup`.
 - [x] **Battery & Power Status** — Battery percentage, charging state, and cycle info reporting via `SMCBatteryManager`.
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
 - [x] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Full **Metal 2** acceleration with **1536 MB** VRAM, **1920×1080 @ 144.00 Hz**, **30-Bit Color (`ARGB2101010`)**, and internal brightness control via patched `WhateverXe 0.9.0` + `WhateverXe-Graphics 0.4.6` + `AMFIAnchor 0.1.2` (`XELPSmallGTQualified = Yes`, `TGLAcceleratorAdmissionReady = Yes`, `WhateverXeSkipGPUTicks = Yes`, `TGLThrottleGuardRouted = Yes`).
 - [x] **NVIDIA RTX 3050 dGPU Disable (`10DE:25A2`)** — Powered off via `\_SB.PC00.PEG1.PG00._OFF ()` in `SSDT-Disable_GPU_PEG1.aml` and hidden alongside NVIDIA HDAU (`10DE:2291`) via `DeviceProperties`; no longer appears in `SPDisplaysDataType`.
 - [x] **Wi-Fi & AirDrop (`Intel AX210`)** — Native macOS Wi-Fi menu bar, WPA3, and **AirDrop confirmed working** via `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`, replacing `IntelBTPatcher`) + `-btleadv` (`ItlwmAWDLBuildCheck = verified`, `BTLEAdvHookRouted = 1`, `ITLAWDLCoexChannel = 149`, zero root patches).
-- [x] **Display Brightness & Volume Hotkeys (`F1–F3`, `F7–F8`)** — Volume (`F1–F3`) and smooth internal backlight brightness (`F7–F8` via `SSDT-PNLF` + `BrightnessKeys`); fixed cold-boot ~18.5% brightness cap by scaling `0xC8258` PWM duty against BIOS's live `0xC8254` (`0x17700` = `96000`) period in `WhateverXe` (`#325`).
-- [x] **Internal Panel Refresh Rate Guard (`CMN1521` 144 Hz-only EDID)** — Stripped the broken 60 Hz (`142.53 MHz`) DTD and clamped Range Limits to `144–144 Hz` via `Tools/display-override/DisplayProductID-1521` (`/Library/Displays/Contents/Resources/Overrides/DisplayVendorID-dae/DisplayProductID-1521`) + `AAPL00,override-no-connect` so System Settings stays safely locked to the working **144 Hz** GOP link.
+- [x] **Display Brightness & Volume Hotkeys (`F1–F3`, `F7–F8`)** — Volume (`F1–F3`) and **full 100% internal brightness** (`F7–F8` via `SSDT-PNLF` + `BrightnessKeys` + `WhateverXe` `#325` PWM duty scaling for `0x17700 = 96000`) confirmed working.
+- [x] **Internal Panel Refresh Rate Guard (`CMN1521` 144 Hz-only EDID)** — Verified live (`Available refresh rates: [144.0]`) via `Tools/display-override/DisplayProductID-1521`; default ColorSync profile set to **sRGB IEC61966-2.1**.
 - [x] **Function Keys (`F1–F3`, `F5`, `F7–F9`, `F12`)** — Volume (`F1–F3`), Aura RGB (`F5` via WMI `0x00100056`), Brightness (`F7–F8`), Change Display (`F9`), and Airplane Mode (`F12`) confirmed working!
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
@@ -52,6 +52,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 
 ### Not Working / Unsupported
 - [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers); disabled via ACPI + `DeviceProperties`.
+- [ ] **Native Thunderbolt 4 / USB4 PCIe Tunneling (`TDM0` `8086:9A1F`)** — Unsupported on x86 macOS (`AppleThunderboltNHI` only supports `0x15xx` Alpine/Titan Ridge and `0x8Axx` Ice Lake; Tiger Lake USB4 Software Connection Manager has no macOS driver). USB-C data (`TXHC` `8086:9A17`) and USB-C DisplayPort Alt Mode (wired to Intel iGPU) are separate from TBT4 tunneling.
 
 ---
 
@@ -86,4 +87,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `21200a4` | Inject 144 Hz-only `CMN1521` EDID via `AAPL00,override-no-connect` in `OC/config.plist` |
 | `d12b2b3` | Fix `F6`/`F11` wake (DisplayServices backlight toggle + safe Lock Screen), add native macOS glass HUD for `F4`/`F6`/`F9`/`F12`, add `Ctrl+Win+F24` macro for `F10` trackpad toggle, and add `/Library/Displays` 144 Hz-only override plist |
 | `8fd4f9f` | Update `README.md` with `#325` PWM full-brightness fix |
-| *(latest)* | Switch `AppleALC` `ALC256` `layout-id` from `66` to `77` to enable Pin `0x12` built-in Microphone Array on FX506HC |
+| `a97765f` | Switch `AppleALC` `ALC256` `layout-id` from `66` to `77` to enable Pin `0x12` built-in Microphone Array on FX506HC |
+| *(latest)* | Mark full brightness, internal microphone, and 144 Hz-only Display Override verified; document Tiger Lake `8086:9A1F` Thunderbolt 4 limitation in `README.md` |
