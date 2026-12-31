@@ -39,11 +39,11 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **NVIDIA RTX 3050 dGPU Disable (`10DE:25A2`)** — Powered off via `\_SB.PC00.PEG1.PG00._OFF ()` in `SSDT-Disable_GPU_PEG1.aml` and hidden alongside NVIDIA HDAU (`10DE:2291`) via `DeviceProperties`; no longer appears in `SPDisplaysDataType`.
 - [x] **Wi-Fi & AirDrop (`Intel AX210`)** — Native macOS Wi-Fi menu bar, WPA3, and **AirDrop confirmed working** via `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`, replacing `IntelBTPatcher`) + `-btleadv` (`ItlwmAWDLBuildCheck = verified`, `BTLEAdvHookRouted = 1`, `ITLAWDLCoexChannel = 149`, zero root patches).
 - [x] **Display Brightness & Volume Hotkeys (`F1–F3`, `F7–F8`)** — Volume (`F1–F3`) and smooth internal backlight brightness (`F7–F8` via `SSDT-PNLF` + `BrightnessKeys`) confirmed working.
+- [x] **Internal Panel Refresh Rate Guard (`CMN1521` 144 Hz-only EDID)** — Stripped the broken 60 Hz (`142.53 MHz`) DTD and clamped Range Limits to `144–144 Hz` via `AAPL00,override-no-connect` on `PciRoot(0x0)/Pci(0x2,0x0)` so System Settings stays safely locked to the working **144 Hz** GOP link (all scaled resolutions remain available at 144 Hz).
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
-- [ ] **Function Keys (`F4–F6`, `F9–F12`, Aura & Keyboard Backlight)** — Mapped via `SSDT-FNKEYS.aml` + surgical `EC0._Qxx → XQxx` DSDT renames + `VoodooPS2Keyboard` (`RemapPrntScr`, `e029=e037`, `Win+P` Macro Inversion) + zero-permission `Tools/tuf-fnkeys` LaunchAgent. Ready for live test after reboot.
-- [ ] **Internal Panel Refresh Rate Switching (144 Hz ↔ 60 Hz)** — Currently locked to native **144 Hz** GOP link (`-wex-tgl-edp-keep -wex-tgl-edp-force`). Changing to 60 Hz writes `142530000 Hz` into `/var/db/.com.apple.iokit.graphics` and triggers a full eDP link retrain which fails Phase 2 on FX506 (`b00t0x/WhateverXe#238`) → black screen (recoverable by booting USB/Safe Mode and deleting `/var/db/.com.apple.iokit.graphics` + `/Library/Preferences/com.apple.windowserver*.plist`). Next step: inject a 144 Hz-only EDID/Display Override (or test experimental i915 eDP link training).
+- [ ] **Function Keys (`F4–F6`, `F9–F12`, Aura & Keyboard Backlight)** — Mapped via `SSDT-FNKEYS.aml` + surgical `EC0._Qxx → XQxx` DSDT renames + `VoodooPS2Keyboard` (`RemapPrntScr`, `e029=e037`, `Win+P` Macro Inversion) + zero-permission `Tools/tuf-fnkeys` LaunchAgent. Ready for live verification.
 - [ ] **External Display (HDMI / USB-C DP)** — Untested (note: HDMI may be wired to the NVIDIA dGPU; USB-C/Thunderbolt DP wiring to be verified).
 - [ ] **USB Port Mapping** — Currently using generic `USBToolBox` + `UTBDefault`; custom per-port `UTBMap.kext` still to be generated.
 - [ ] **Sleep / Wake** — Untested (note: `F11` Sleep now mapped to native `VoodooPS2Keyboard` `0x045F` `kIOPMSleepNow`).
@@ -80,4 +80,6 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `14d6e68` | Add `-wex-tgl-throttle-guard` (NULL streamer CR2 `0x70` fix) and `-wex-tgl-edp-force` (FX506 GOP eDP handoff, `#238`) to `WhateverXe` `0.9.0` |
 | `0818c38` | Mark Intel UHD `0x9A68` Metal 2 acceleration (1536 MB @ 144 Hz) and RTX 3050 disable verified in `README.md` |
 | `25212ea` | Confirm AirDrop working on Intel AX210 (`ForbiddenItlwm 0.8.0-alpha.2`) in `README.md` |
-| *(latest)* | Add `SSDT-FNKEYS.aml` + `VoodooPS2Keyboard` profile + `Tools/tuf-fnkeys` LaunchAgent for `F4–F6`, `F9–F12`, Aura RGB (`0x00100056`), and keyboard backlight (`0x00050021`); document 144 Hz refresh-rate black screen cause & recovery |
+| `73cea48` | Add `SSDT-FNKEYS.aml` + `VoodooPS2Keyboard` profile + `Tools/tuf-fnkeys` LaunchAgent for `F4–F6`, `F9–F12`, Aura RGB (`0x00100056`), and keyboard backlight (`0x00050021`) |
+| `6141832` | Document `/var/db/.com.apple.iokit.graphics` reset for 60 Hz black-screen recovery in `README.md` |
+| *(latest)* | Inject 144 Hz-only `CMN1521` EDID via `AAPL00,override-no-connect` in `OC/config.plist` to remove broken 60 Hz mode and prevent refresh-rate black screens |
