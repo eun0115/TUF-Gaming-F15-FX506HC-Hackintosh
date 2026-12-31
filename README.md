@@ -39,7 +39,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
-- [ ] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Patched `WhateverXe 0.9.0` with **both** required Tiger Lake-H45 fixes: (1) VCS2-only GT1 admission (`0x9140 = 0x000E00FB`, `b00t0x/WhateverXe#317`) + `mobilePrimaryVCS2` routing, and (2) Elezorn's `-wex-skip-gputicks` (`GPU_TICKS 0x2910` MCE freeze fix, `b00t0x/WhateverXe#11`), plus `-wex-tgl-edp-keep` for FX506 internal eDP handoff; ready for reboot verification.
+- [ ] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Patched `WhateverXe 0.9.0` with all three Tiger Lake-H45 / ASUS FX506 fixes: (1) VCS2-only GT1 admission (`0x9140 = 0x000E00FB`, `#317`) + `mobilePrimaryVCS2` routing, (2) Elezorn's `-wex-skip-gputicks` (`0x2910` MCE fix, `#11`), and (3) `HO4RLZ-SUDI`'s `-wex-tgl-throttle-guard` (NULL streamer CR2 `0x70` panic fix) + `-wex-tgl-edp-force` (0.5% GOP clock slack + force-keep GOP eDP link on FX506 144 Hz panel, `#238`); ready for reboot verification.
 - [ ] **NVIDIA RTX 3050 dGPU Disable (`10DE:25A2`)** — Updated `SSDT-Disable_GPU_PEG1.aml` to call `\_SB.PC00.PEG1.PG00._OFF ()` from `PEGP._INI` and added `DeviceProperties` (`class-code = FFFFFFFF`, `disable-gpu = 01000000`, `IOName = #display`/`#audio`) to hide both the RTX 3050 and its HDMI Audio (`10DE:2291`); ready for reboot verification.
 - [ ] **Display Brightness & Hotkeys** — Needs testing once Intel Xe framebuffer attaches (`SSDT-PNLF` + `BrightnessKeys`).
 - [ ] **External Display (HDMI / USB-C DP)** — Untested (note: HDMI may be wired to the NVIDIA dGPU; USB-C/Thunderbolt DP wiring to be verified).
@@ -73,4 +73,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `2ecceef` | Switch Intel AX210 to native `ForbiddenItlwm` `0.8.0-alpha.2` + `BTLEAdvFixup` `0.9.15` (Sequoia `15.8.5 / 24H350`) and add `-btleadv` |
 | `6145aa2` | Power off RTX 3050 via `PG00._OFF` in `SSDT-Disable_GPU_PEG1.aml` and hide PEG1 dGPU + HDAU via `DeviceProperties` |
 | `6253637` | Patch `WhateverXe` `0.9.0` to admit VCS2-only TGL-H GT1 (`8086:9A68`, fuse `0x9140 = 0x000E00FB`) and route via `mobilePrimaryVCS2` |
-| *(latest)* | Add Elezorn's `-wex-skip-gputicks` (`GPU_TICKS 0x2910` MCE fix, `#11`) to `WhateverXe` `0.9.0` and enable `-wex-skip-gputicks -wex-tgl-edp-keep` |
+| `906609f` | Add Elezorn's `-wex-skip-gputicks` (`GPU_TICKS 0x2910` MCE fix, `#11`) to `WhateverXe` `0.9.0` and enable `-wex-skip-gputicks -wex-tgl-edp-keep` |
+| *(latest)* | Add `-wex-tgl-throttle-guard` (NULL streamer CR2 `0x70` fix) and `-wex-tgl-edp-force` (FX506 GOP eDP handoff, `#238`) to `WhateverXe` `0.9.0` |
