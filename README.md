@@ -35,29 +35,29 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Bluetooth (`8087:0032`)** — Controller active via `IntelBluetoothFirmware` + `IntelBTPatcher` + `BlueToolFixup`.
 - [x] **Battery & Power Status** — Battery percentage, charging state, and cycle info reporting via `SMCBatteryManager`.
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
+- [x] **Wi-Fi & AirDrop (`Intel AX210`)** — Working natively via `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`, replacing `IntelBTPatcher`) + `-btleadv` (`ItlwmAWDLBuildCheck = verified`, `BTLEAdvHookRouted = 1`, `ITLAWDLCoexChannel = 149`, zero root patches).
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
-- [ ] **Wi-Fi & AirDrop (`Intel AX210`)** — Switched to `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`, replacing `IntelBTPatcher`) + `-btleadv` for native macOS Wi-Fi menu bar, WPA3, AirDrop, Handoff, and Universal Clipboard with zero root patches. Needs sync to internal ESP & reboot test.
-- [ ] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — `WhateverXe` 0.9.0, `AMFIAnchor` 0.1.2, and `WhateverXe-Graphics` 0.4.6 (`AppleIntelTGLCompat`, `AppleIntelTGLGraphics`, `AppleIntelTGLGraphicsFramebuffer`) all load in the kernel, **but `IGPU@2` is still falling back to `.Display_boot` (`IONDRVFramebuffer`, 7 MB VRAM)**. Next step: inspect `WhateverXe` / `AppleIntelTGLGraphicsFramebuffer` logs to get full Metal/QE/CI acceleration on `0x9A68`.
+- [ ] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Root cause found (`b00t0x/WhateverXe#317`): this `i5-11400H` die has VCS2-only media fusing (`0x9140 = 0x000E00FB`, `video = 0x04`), which stock `WhateverXe 0.9.0` rejected in `decodeSmallGT` (`XELPSmallGTQualified = No`). Patched and built `WhateverXe.kext` (`0.9.0` + VCS2-only TGL GT1 admission & `mobilePrimaryVCS2` routing); ready for reboot verification.
+- [ ] **NVIDIA RTX 3050 dGPU Disable (`10DE:25A2`)** — Updated `SSDT-Disable_GPU_PEG1.aml` to call `\_SB.PC00.PEG1.PG00._OFF ()` from `PEGP._INI` and added `DeviceProperties` (`class-code = FFFFFFFF`, `disable-gpu = 01000000`, `IOName = #display`/`#audio`) to hide both the RTX 3050 and its HDMI Audio (`10DE:2291`); ready for reboot verification.
 - [ ] **Display Brightness & Hotkeys** — Needs testing once Intel Xe framebuffer attaches (`SSDT-PNLF` + `BrightnessKeys`).
 - [ ] **External Display (HDMI / USB-C DP)** — Untested (note: HDMI may be wired to the NVIDIA dGPU; USB-C/Thunderbolt DP wiring to be verified).
 - [ ] **USB Port Mapping** — Currently using generic `USBToolBox` + `UTBDefault`; custom per-port `UTBMap.kext` still to be generated.
 - [ ] **Sleep / Wake** — Untested (wait until graphics acceleration and dGPU disable are finalized).
 - [ ] **Webcam & Internal Mic Recording** — Webcam enumerated over USB; real-world mic/camera test pending.
 
-### Not Working / Needs Fix
-- [ ] **NVIDIA RTX 3050 dGPU Disable** — `10DE:25A2` still appears in `SPDisplaysDataType` (`PEG1@1/PEGP@0`); `SSDT-Disable_GPU_PEG1.aml` needs investigation so the dGPU powers down cleanly for battery life and thermals.
-- [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers).
+### Not Working / Unsupported
+- [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers); disabled via ACPI + `DeviceProperties`.
 
 ---
 
 ## Priority Fix Queue
 
-1. **Graphics Acceleration (`8086:9A68`)** — Diagnose why `AppleIntelTGLGraphicsFramebuffer` falls back to `IONDRVFramebuffer` (7 MB) despite all `WhateverXe-Graphics` kexts loading.
-2. **Wi-Fi & AirDrop Verification (`Intel AX210`)** — Boot with `ForbiddenItlwm 0.8.0-alpha.2` + `BTLEAdvFixup 0.9.15`, confirm native Wi-Fi menu bar and AirDrop.
-3. **Disable RTX 3050 dGPU** — Fix ACPI `_OFF` path for `\_SB.PC00.PEG1.PEGP` to eliminate idle power draw.
-4. **Custom USB Mapping & Sleep/Wake** — Replace `UTBDefault.kext` with a proper `UTBMap.kext` and verify sleep/wake.
+1. **Verify Graphics Acceleration (`8086:9A68`)** — Reboot with patched `WhateverXe.kext` (VCS2-only TGL GT1 fix) and confirm `XELPSmallGTQualified = Yes` + Metal acceleration (add `-wex-tgl-edp-keep` if internal eDP goes dark).
+2. **Verify RTX 3050 Disable** — Confirm `10DE:25A2` no longer appears in `SPDisplaysDataType` after reboot.
+3. **Custom USB Mapping & Sleep/Wake** — Replace `UTBDefault.kext` with a proper `UTBMap.kext` and verify sleep/wake.
+4. **Display Brightness & Audio/Mic Real-World Test** — Verify backlight control and microphone recording once Intel Xe framebuffer attaches.
 
 ---
 
@@ -70,4 +70,6 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `c797eb5` | Switch Intel AX210 from OCLP-dependent `AirportItlwm` stack to rootless `itlwm.kext` (`v2.3.0-51543d6`) |
 | `b881bba` | Add `SSDT-TPD0.aml` + surgical `DSDT` rename to expose `ELAN1203` (`I2C0.TPD0`) and disable `VoodooPS2Mouse`/`VoodooPS2Trackpad` |
 | `e026418` | Add `README.md` with hardware specs, status checklist, and fix tracker |
-| *(latest)* | Switch Intel AX210 to native `ForbiddenItlwm` `0.8.0-alpha.2` + `BTLEAdvFixup` `0.9.15` (Sequoia `15.8.5 / 24H350`) and add `-btleadv` |
+| `2ecceef` | Switch Intel AX210 to native `ForbiddenItlwm` `0.8.0-alpha.2` + `BTLEAdvFixup` `0.9.15` (Sequoia `15.8.5 / 24H350`) and add `-btleadv` |
+| `6145aa2` | Power off RTX 3050 via `PG00._OFF` in `SSDT-Disable_GPU_PEG1.aml` and hide PEG1 dGPU + HDAU via `DeviceProperties` |
+| *(latest)* | Patch `WhateverXe` `0.9.0` to admit VCS2-only TGL-H GT1 (`8086:9A68`, fuse `0x9140 = 0x000E00FB`) and route via `mobilePrimaryVCS2` |
