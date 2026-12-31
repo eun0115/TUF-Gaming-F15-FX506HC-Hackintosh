@@ -41,28 +41,25 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Display Brightness & Volume Hotkeys (`F1–F3`, `F7–F8`)** — Volume (`F1–F3`) and **full 100% internal brightness** (`F7–F8` via `SSDT-PNLF` + `BrightnessKeys` + `WhateverXe` `#325` PWM duty scaling for `0x17700 = 96000`) confirmed working.
 - [x] **Internal Panel Refresh Rate Guard (`CMN1521` 144 Hz-only EDID)** — Verified live (`Available refresh rates: [144.0]`) via `Tools/display-override/DisplayProductID-1521`; default ColorSync profile set to **sRGB IEC61966-2.1**.
 - [x] **Function Keys (`F1–F3`, `F5`, `F7–F9`, `F12`)** — Volume (`F1–F3`), Aura RGB (`F5` via WMI `0x00100056`), Brightness (`F7–F8`), Change Display (`F9`), and Airplane Mode (`F12`) confirmed working!
+- [x] **USB Port Mapping (`UTBMap.kext`)** — Verified working: hardware-exact `UTBMap.kext` derived from OEM `xh_thdd4` ACPI (`XHCI` 9 ports: `HS01–04`, `HS07`, `HS14`, `SS01–03`; `TXHC` 1 port: `SS01` Type-C+Sw). All 3× USB 3.2 Type-A ports and USB-C/Thunderbolt SuperSpeed data (`TXHC.SS01`) active under the 15-port limit.
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
-- [ ] **Function Keys (`F4`, `F6`, `F10`, `F11`)** — Upgraded `tuf-fnkeys` with native translucent macOS glass HUD (`F4` Mic Mute + `F9`/`F12`), safe instant-wake backlight toggle for `F6` (`DisplayServicesSetBrightness` `0.0` ↔ saved), safe Lock Screen + backlight off for `F11` (`SACLockScreenImmediate`, avoiding FX506 eDP S3 wake hang), and `Ctrl+Win+F24` Precision Touchpad macro inversion for `F10`. Ready to verify after reboot.
-- [ ] **External Display (USB-C DP Alt Mode / HDMI)** — USB-C → HDMI did not hot-plug detect on `WhateverXeTCControl3`; to test cold-boot plug-in and `-wex-tc-aux -wex-tc-bootstrap` after USB 3.0 mapping. (Chassis HDMI may be wired to the disabled NVIDIA dGPU.)
-- [ ] **USB Port Mapping (`UTBMap.kext`)** — Replaced generic `UTBDefault.kext` (which hit macOS's 15-port limit on `XHCI` and dropped all `SS01–SS10` USB 3.0 ports) with a hardware-exact `UTBMap.kext` derived from OEM ACPI `xh_thdd4` (`XHCI` 9 ports: `HS01–04`, `HS07`, `HS14`, `SS01–03`; `TXHC` 1 port: `SS01` Type-C+Sw). Ready to verify after reboot.
+- [ ] **Function Keys (`F4`, `F6`, `F10`, `F11`)** — Upgraded `tuf-fnkeys` with native translucent macOS glass HUD (`F4` Mic Mute + `F9`/`F12`), safe instant-wake backlight toggle for `F6` (`DisplayServicesSetBrightness` `0.0` ↔ saved), safe Lock Screen + backlight off for `F11` (`SACLockScreenImmediate`, avoiding FX506 eDP S3 wake hang), and `Ctrl+Win+F24` Precision Touchpad macro inversion for `F10`. Ready to verify.
 - [ ] **Sleep / Wake** — `F11` uses safe Lock Screen + backlight off (`SACLockScreenImmediate`); S3 lid sleep untested (note: eDP Phase 1/2 retrain on wake is a known `WhateverXe` limitation).
 - [ ] **Webcam** — Enumerated on `XHCI.HS07` (Internal, `255`); real-world camera test pending.
 
 ### Not Working / Unsupported
-- [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers); disabled via ACPI + `DeviceProperties`.
-- [ ] **Native Thunderbolt 4 / USB4 PCIe Tunneling (`TDM0` `8086:9A1F`)** — Unsupported on x86 macOS (`AppleThunderboltNHI` only supports `0x15xx` Alpine/Titan Ridge and `0x8Axx` Ice Lake; Tiger Lake USB4 Software Connection Manager has no macOS driver). USB-C data (`TXHC` `8086:9A17`) and USB-C DisplayPort Alt Mode (wired to Intel iGPU) are separate from TBT4 tunneling.
+- [ ] **NVIDIA RTX 3050 Acceleration & Built-in HDMI Port** — Permanently unsupported in macOS (no Ampere drivers); dGPU is disabled via ACPI + `DeviceProperties`, and the chassis HDMI 2.0b port is wired directly to the RTX 3050.
+- [ ] **Native Thunderbolt 4 / USB4 PCIe Tunneling (`TDM0` `8086:9A1F`) & USB-C → HDMI Display Output** — TBT4 tunneling is unsupported on x86 macOS (`AppleThunderboltNHI` lacks Tiger Lake USB4 SCM support). USB-C/Thunderbolt SuperSpeed **data** (`TXHC` `8086:9A17`) works cleanly, while USB-C → HDMI video output produced glitchy/no macOS display (`DFLEXDPSP = 0x1` / no DP-Alt HPD) and is left out of scope.
 
 ---
 
 ## Next Up / Polish Queue
 
-1. **Custom USB Port Mapping** — Replace `UTBDefault.kext` with a dedicated `UTBMap.kext` mapped to this FX506HC's physical USB ports.
-2. **Display Brightness Hotkeys & Backlight** — Verify Fn brightness keys and smooth backlight slider (`SSDT-PNLF` + `BrightnessKeys`).
-3. **Sleep / Wake & Power Management** — Test lid sleep/wake stability (note: `skmaiti2050`'s `#203` CSB resync patch is available if sleep/wake hits a GPU hang).
-4. **Audio / Mic / Webcam & External Display** — Verify real-world speaker/mic recording, webcam, and USB-C DP output.
-5. **Clean Up Verbose Boot** — Remove `-v` from `boot-args` once everything is rock-solid.
+1. **Verify `F4`, `F6`, `F10`, `F11` Function Keys** — Confirm mic mute HUD, safe backlight-off wake, trackpad toggle, and lock-screen wake.
+2. **Webcam & Sleep / Wake Check** — Quick camera check in Photo Booth / FaceTime.
+3. **Clean Up Verbose Boot** — Remove `-v` from `boot-args` once everything is finalized.
 
 ---
 
@@ -89,4 +86,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `8fd4f9f` | Update `README.md` with `#325` PWM full-brightness fix |
 | `a97765f` | Switch `AppleALC` `ALC256` `layout-id` from `66` to `77` to enable Pin `0x12` built-in Microphone Array on FX506HC |
 | `ef820db` | Mark full brightness, internal microphone, and 144 Hz-only Display Override verified; document Tiger Lake `8086:9A1F` Thunderbolt 4 limitation in `README.md` |
-| *(latest)* | Replace `UTBDefault.kext` with hardware-exact `UTBMap.kext` (from OEM `xh_thdd4` ACPI: `XHCI` 9 ports incl. `SS01–SS03`, `TXHC` `SS01` Type-C+Sw) to restore USB 3.0+ ports |
+| `e2b642e` | Replace `UTBDefault.kext` with hardware-exact `UTBMap.kext` (from OEM `xh_thdd4` ACPI: `XHCI` 9 ports incl. `SS01–SS03`, `TXHC` `SS01` Type-C+Sw) to restore USB 3.0+ ports |
+| *(latest)* | Mark `UTBMap.kext` (USB 3.2 Type-A + USB-C SuperSpeed data) verified and move external HDMI/USB-C display to Not Working in `README.md` |
