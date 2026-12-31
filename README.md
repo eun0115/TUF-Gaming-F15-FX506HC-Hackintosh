@@ -45,10 +45,10 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 
 ### In Progress / Needs Verification
 - [ ] **Function Keys (`F4`, `F6`, `F10`, `F11`)** — Upgraded `tuf-fnkeys` with native translucent macOS glass HUD (`F4` Mic Mute + `F9`/`F12`), safe instant-wake backlight toggle for `F6` (`DisplayServicesSetBrightness` `0.0` ↔ saved), safe Lock Screen + backlight off for `F11` (`SACLockScreenImmediate`, avoiding FX506 eDP S3 wake hang), and `Ctrl+Win+F24` Precision Touchpad macro inversion for `F10`. Ready to verify after reboot.
-- [ ] **External Display (HDMI / USB-C DP)** — Untested (note: HDMI may be wired to the NVIDIA dGPU; USB-C/Thunderbolt DP wiring to be verified).
-- [ ] **USB Port Mapping** — Currently using generic `USBToolBox` + `UTBDefault`; custom per-port `UTBMap.kext` still to be generated.
-- [ ] **Sleep / Wake** — Untested (note: `F11` Sleep now mapped to native `VoodooPS2Keyboard` `0x045F` `kIOPMSleepNow`).
-- [ ] **Webcam & Internal Mic Recording** — Webcam enumerated over USB; real-world mic/camera test pending.
+- [ ] **External Display (USB-C DP Alt Mode / HDMI)** — USB-C → HDMI did not hot-plug detect on `WhateverXeTCControl3`; to test cold-boot plug-in and `-wex-tc-aux -wex-tc-bootstrap` after USB 3.0 mapping. (Chassis HDMI may be wired to the disabled NVIDIA dGPU.)
+- [ ] **USB Port Mapping (`UTBMap.kext`)** — Replaced generic `UTBDefault.kext` (which hit macOS's 15-port limit on `XHCI` and dropped all `SS01–SS10` USB 3.0 ports) with a hardware-exact `UTBMap.kext` derived from OEM ACPI `xh_thdd4` (`XHCI` 9 ports: `HS01–04`, `HS07`, `HS14`, `SS01–03`; `TXHC` 1 port: `SS01` Type-C+Sw). Ready to verify after reboot.
+- [ ] **Sleep / Wake** — `F11` uses safe Lock Screen + backlight off (`SACLockScreenImmediate`); S3 lid sleep untested (note: eDP Phase 1/2 retrain on wake is a known `WhateverXe` limitation).
+- [ ] **Webcam** — Enumerated on `XHCI.HS07` (Internal, `255`); real-world camera test pending.
 
 ### Not Working / Unsupported
 - [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers); disabled via ACPI + `DeviceProperties`.
@@ -88,4 +88,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `d12b2b3` | Fix `F6`/`F11` wake (DisplayServices backlight toggle + safe Lock Screen), add native macOS glass HUD for `F4`/`F6`/`F9`/`F12`, add `Ctrl+Win+F24` macro for `F10` trackpad toggle, and add `/Library/Displays` 144 Hz-only override plist |
 | `8fd4f9f` | Update `README.md` with `#325` PWM full-brightness fix |
 | `a97765f` | Switch `AppleALC` `ALC256` `layout-id` from `66` to `77` to enable Pin `0x12` built-in Microphone Array on FX506HC |
-| *(latest)* | Mark full brightness, internal microphone, and 144 Hz-only Display Override verified; document Tiger Lake `8086:9A1F` Thunderbolt 4 limitation in `README.md` |
+| `ef820db` | Mark full brightness, internal microphone, and 144 Hz-only Display Override verified; document Tiger Lake `8086:9A1F` Thunderbolt 4 limitation in `README.md` |
+| *(latest)* | Replace `UTBDefault.kext` with hardware-exact `UTBMap.kext` (from OEM `xh_thdd4` ACPI: `XHCI` 9 ports incl. `SS01–SS03`, `TXHC` `SS01` Type-C+Sw) to restore USB 3.0+ ports |
