@@ -38,7 +38,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
-- [ ] **Wi-Fi (`Intel AX210`)** — `itlwm.kext` (`v2.3.0-51543d6`) is loaded on `en1` and `HeliPort.app` is installed in `/Applications`; needs live connection test in HeliPort (or optional switch to OCLP + `AirportItlwm` if native menu bar Wi-Fi is preferred).
+- [ ] **Wi-Fi & AirDrop (`Intel AX210`)** — Switched to `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`, replacing `IntelBTPatcher`) + `-btleadv` for native macOS Wi-Fi menu bar, WPA3, AirDrop, Handoff, and Universal Clipboard with zero root patches. Needs sync to internal ESP & reboot test.
 - [ ] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — `WhateverXe` 0.9.0, `AMFIAnchor` 0.1.2, and `WhateverXe-Graphics` 0.4.6 (`AppleIntelTGLCompat`, `AppleIntelTGLGraphics`, `AppleIntelTGLGraphicsFramebuffer`) all load in the kernel, **but `IGPU@2` is still falling back to `.Display_boot` (`IONDRVFramebuffer`, 7 MB VRAM)**. Next step: inspect `WhateverXe` / `AppleIntelTGLGraphicsFramebuffer` logs to get full Metal/QE/CI acceleration on `0x9A68`.
 - [ ] **Display Brightness & Hotkeys** — Needs testing once Intel Xe framebuffer attaches (`SSDT-PNLF` + `BrightnessKeys`).
 - [ ] **External Display (HDMI / USB-C DP)** — Untested (note: HDMI may be wired to the NVIDIA dGPU; USB-C/Thunderbolt DP wiring to be verified).
@@ -48,7 +48,6 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 
 ### Not Working / Needs Fix
 - [ ] **NVIDIA RTX 3050 dGPU Disable** — `10DE:25A2` still appears in `SPDisplaysDataType` (`PEG1@1/PEGP@0`); `SSDT-Disable_GPU_PEG1.aml` needs investigation so the dGPU powers down cleanly for battery life and thermals.
-- [ ] **Native AirDrop / Continuity / Handoff** — Not supported on Intel AX210 (`itlwm` + `HeliPort`).
 - [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers).
 
 ---
@@ -56,7 +55,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 ## Priority Fix Queue
 
 1. **Graphics Acceleration (`8086:9A68`)** — Diagnose why `AppleIntelTGLGraphicsFramebuffer` falls back to `IONDRVFramebuffer` (7 MB) despite all `WhateverXe-Graphics` kexts loading.
-2. **Wi-Fi Verification (`Intel AX210`)** — Confirm stable connection & speeds via `HeliPort.app`.
+2. **Wi-Fi & AirDrop Verification (`Intel AX210`)** — Boot with `ForbiddenItlwm 0.8.0-alpha.2` + `BTLEAdvFixup 0.9.15`, confirm native Wi-Fi menu bar and AirDrop.
 3. **Disable RTX 3050 dGPU** — Fix ACPI `_OFF` path for `\_SB.PC00.PEG1.PEGP` to eliminate idle power draw.
 4. **Custom USB Mapping & Sleep/Wake** — Replace `UTBDefault.kext` with a proper `UTBMap.kext` and verify sleep/wake.
 
@@ -70,3 +69,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `9bb3b0d` | Add `AMFIAnchor` 0.1.2 + `AMFIAnchorInjector` and set `csr-active-config = 03080000` for `WhateverXe` 0.9.0 |
 | `c797eb5` | Switch Intel AX210 from OCLP-dependent `AirportItlwm` stack to rootless `itlwm.kext` (`v2.3.0-51543d6`) |
 | `b881bba` | Add `SSDT-TPD0.aml` + surgical `DSDT` rename to expose `ELAN1203` (`I2C0.TPD0`) and disable `VoodooPS2Mouse`/`VoodooPS2Trackpad` |
+| `e026418` | Add `README.md` with hardware specs, status checklist, and fix tracker |
+| *(latest)* | Switch Intel AX210 to native `ForbiddenItlwm` `0.8.0-alpha.2` + `BTLEAdvFixup` `0.9.15` (Sequoia `15.8.5 / 24H350`) and add `-btleadv` |
