@@ -37,7 +37,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
 - [x] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Full **Metal 2** acceleration with **1536 MB** VRAM, **1920×1080 @ 144.00 Hz**, **30-Bit Color (`ARGB2101010`)**, and internal brightness control via patched `WhateverXe 0.9.0` + `WhateverXe-Graphics 0.4.6` + `AMFIAnchor 0.1.2` (`XELPSmallGTQualified = Yes`, `TGLAcceleratorAdmissionReady = Yes`, `WhateverXeSkipGPUTicks = Yes`, `TGLThrottleGuardRouted = Yes`).
 - [x] **NVIDIA RTX 3050 dGPU Disable (`10DE:25A2`)** — Powered off via `\_SB.PC00.PEG1.PG00._OFF ()` in `SSDT-Disable_GPU_PEG1.aml` and hidden alongside NVIDIA HDAU (`10DE:2291`) via `DeviceProperties`; no longer appears in `SPDisplaysDataType`.
-- [x] **Wi-Fi & AirDrop (`Intel AX210`)** — Working natively via `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`, replacing `IntelBTPatcher`) + `-btleadv` (`ItlwmAWDLBuildCheck = verified`, `BTLEAdvHookRouted = 1`, `ITLAWDLCoexChannel = 149`, zero root patches).
+- [x] **Wi-Fi & AirDrop (`Intel AX210`)** — Native macOS Wi-Fi menu bar, WPA3, and **AirDrop confirmed working** via `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`, replacing `IntelBTPatcher`) + `-btleadv` (`ItlwmAWDLBuildCheck = verified`, `BTLEAdvHookRouted = 1`, `ITLAWDLCoexChannel = 149`, zero root patches).
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
@@ -76,4 +76,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `6253637` | Patch `WhateverXe` `0.9.0` to admit VCS2-only TGL-H GT1 (`8086:9A68`, fuse `0x9140 = 0x000E00FB`) and route via `mobilePrimaryVCS2` |
 | `906609f` | Add Elezorn's `-wex-skip-gputicks` (`GPU_TICKS 0x2910` MCE fix, `#11`) to `WhateverXe` `0.9.0` and enable `-wex-skip-gputicks -wex-tgl-edp-keep` |
 | `14d6e68` | Add `-wex-tgl-throttle-guard` (NULL streamer CR2 `0x70` fix) and `-wex-tgl-edp-force` (FX506 GOP eDP handoff, `#238`) to `WhateverXe` `0.9.0` |
-| *(latest)* | Mark Intel UHD `0x9A68` Metal 2 acceleration (1536 MB @ 144 Hz) and RTX 3050 disable verified in `README.md` |
+| `0818c38` | Mark Intel UHD `0x9A68` Metal 2 acceleration (1536 MB @ 144 Hz) and RTX 3050 disable verified in `README.md` |
+| *(latest)* | Confirm AirDrop working on Intel AX210 (`ForbiddenItlwm 0.8.0-alpha.2`) in `README.md` |
