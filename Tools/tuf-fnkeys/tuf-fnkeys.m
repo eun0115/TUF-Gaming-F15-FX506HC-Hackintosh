@@ -198,6 +198,44 @@ static void setWifiPower(BOOL on) {
     runCommand(@"/usr/sbin/networksetup", @[@"-setairportpower", gWifiDevice, on ? @"on" : @"off"]);
 }
 
+static BOOL isWifiAssociated(void) {
+    NSString *out = runCommand(@"/sbin/ifconfig", @[gWifiDevice]);
+    return [out rangeOfString:@"status: active" options:NSCaseInsensitiveSearch].location != NSNotFound;
+}
+
+/*
+ * ForbiddenItlwm 0.8.0-alpha.2 boot race workaround:
+ * On cold boot, airportd powers on en1 before FWLOAD completes (isDriverAvailable=0),
+ * leaving IO80211 SCAN_MANAGER in SCAN_MANAGER_STATE_HALTED until Wi-Fi is cycled once.
+ * Runs at most once per boot (marker in /tmp clears on reboot) and only if Wi-Fi is ON
+ * yet not associated.
+ */
+static void kickstartWifiAfterBoot(void) {
+    NSString *marker = @"/tmp/.tuf-wifi-boot-kick";
+    if ([[NSFileManager defaultManager] fileExistsAtPath:marker]) return;
+
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [NSThread sleepForTimeInterval:2.5];
+        if ([[NSFileManager defaultManager] fileExistsAtPath:marker]) return;
+        [[NSFileManager defaultManager] createFileAtPath:marker contents:[NSData data] attributes:nil];
+
+        if (!getWifiPower()) {
+            NSLog(@"WiFi boot-kick: Wi-Fi is OFF, skipping");
+            return;
+        }
+        if (isWifiAssociated()) {
+            NSLog(@"WiFi boot-kick: %@ already active, skipping", gWifiDevice);
+            return;
+        }
+
+        NSLog(@"WiFi boot-kick: %@ stuck unassociated after boot (SCAN_MANAGER_STATE_HALTED) -> cycling power", gWifiDevice);
+        setWifiPower(NO);
+        [NSThread sleepForTimeInterval:1.0];
+        setWifiPower(YES);
+        NSLog(@"WiFi boot-kick: %@ power cycled ON", gWifiDevice);
+    });
+}
+
 /* F4: Mic Mute Toggle (CoreAudio input mute + volume + native HUD) */
 static void handleMicMute(void) {
     AudioDeviceID deviceID = kAudioObjectUnknown;
@@ -383,6 +421,7 @@ int main(int argc, const char *argv[]) {
 
         detectWifiDevice();
         initPrivateAPIs();
+        kickstartWifiAfterBoot();
 
         EventTypeSpec eventType = { kEventClassKeyboard, kEventHotKeyPressed };
         InstallApplicationEventHandler(&hotKeyHandler, 1, &eventType, NULL, NULL);
