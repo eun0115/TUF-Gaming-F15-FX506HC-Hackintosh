@@ -291,7 +291,8 @@
 						<string>e027=0;disable discrete fnkeys toggle</string>
 						<string>e028=0;disable discrete trackpad toggle</string>
 						<string>e037=64;prevent physical PrtSc from toggling trackpad</string>
-						<string>e029=e037;F10 ACPI Notify 0x0429 toggles I2C trackpad natively</string>
+						<string>e029=e037;F10 ACPI Notify 0x0429 / Macro toggles I2C trackpad natively</string>
+						<string>76=e037;F10 bare F24 fallback toggles I2C trackpad natively</string>
 					</array>
 					<key>HIDF12EjectDelay</key>
 					<integer>250</integer>
@@ -308,6 +309,25 @@
 						</data>
 						<data>
 						//8B6gAAAAABmQLb
+						</data>
+						<string>;Fn+F10 (Ctrl+Win+F24 Precision Touchpad toggle) -&gt; e0 29 (mapped e029=e037 -&gt; VoodooI2CHID toggle)</string>
+						<data>
+						//8CKQAAAAABHQJbAXY=
+						</data>
+						<data>
+						//8CKQAAAAACWwEdAXY=
+						</data>
+						<data>
+						//8CqQAAAAAB9gLbAZ0=
+						</data>
+						<data>
+						//8CqQAAAAAB9gGdAts=
+						</data>
+						<data>
+						//8CqQAAAAAC2wGdAfY=
+						</data>
+						<data>
+						//8CqQAAAAABnQLbAfY=
 						</data>
 					</array>
 					<key>Make Application key into Apple Fn key</key>

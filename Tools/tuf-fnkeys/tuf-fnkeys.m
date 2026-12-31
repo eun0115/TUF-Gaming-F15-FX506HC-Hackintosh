@@ -1,16 +1,17 @@
 /*
- * tuf-fnkeys.m — Lightweight, zero-permission macOS Fn-key helper
+ * tuf-fnkeys.m — Lightweight, zero-permission macOS Fn-key helper with native HUD
  * for ASUS TUF Gaming F15 (FX506HC) Hackintosh
  *
  * Uses Carbon RegisterEventHotKey (no Accessibility or Input Monitoring needed):
- *   kVK_F16 (0x6A) <- F4  (ACPI _Q21 -> PS2K 0x0367): Mic Mute toggle
- *   kVK_F17 (0x40) <- F6  (ACPI _Q7C -> PS2K 0x0368): Display Off
- *   kVK_F18 (0x4F) <- F12 (ACPI _QAF -> PS2K 0x0369): Airplane Mode (Wi-Fi + BT)
- *   kVK_F19 (0x50) <- F9  (VoodooPS2 Macro Win+P)   : Change Display (Mirror/Extend or Settings)
+ *   kVK_F16 (0x6A) <- F4  (ACPI _Q21 -> PS2K 0x0367): Mic Mute toggle + HUD
+ *   kVK_F17 (0x40) <- F6  (ACPI _Q7C -> PS2K 0x0368): Display Backlight Off/On (safe instant wake)
+ *   kVK_F18 (0x4F) <- F12 (ACPI _QAF -> PS2K 0x0369): Airplane Mode (Wi-Fi + BT) + HUD
+ *   kVK_F19 (0x50) <- F9  (VoodooPS2 Macro Win+P)   : Change Display (Mirror/Extend or Settings) + HUD
+ *   kVK_F20 (0x5A) <- F11 (ACPI _Q31 -> PS2K 0x036B): Safe Sleep (Lock Screen + Backlight Off)
  *
  * Note: F1-F3 (Volume), F5 (Aura RGB WMI), F7-F8 (Brightness), F10 (Trackpad Toggle),
- * F11 (Sleep), Fn+Left/Right (Aura), and Fn+Up/Down (Keyboard Backlight) are handled
- * natively in ACPI / VoodooPS2Keyboard / BrightnessKeys with no userspace helper required.
+ * Fn+Left/Right (Aura), and Fn+Up/Down (Keyboard Backlight) are handled natively in
+ * ACPI / VoodooPS2Keyboard / BrightnessKeys.
  */
 
 #import <Foundation/Foundation.h>
@@ -26,21 +27,110 @@ enum {
     kHotKeyDisplayOff    = 2,
     kHotKeyAirplaneMode  = 3,
     kHotKeyChangeDisplay = 4,
+    kHotKeySafeSleep     = 5,
 };
 
-typedef int (*BTGetStateFn)(void);
+typedef int  (*BTGetStateFn)(void);
 typedef void (*BTSetStateFn)(int);
+typedef int  (*DSGetBrightFn)(CGDirectDisplayID, float *);
+typedef int  (*DSSetBrightFn)(CGDirectDisplayID, float);
+typedef void (*LockScreenFn)(void);
 
-static BTGetStateFn gBTGetState = NULL;
-static BTSetStateFn gBTSetState = NULL;
+static BTGetStateFn  gBTGetState = NULL;
+static BTSetStateFn  gBTSetState = NULL;
+static DSGetBrightFn gDSGetBright = NULL;
+static DSSetBrightFn gDSSetBright = NULL;
+static LockScreenFn  gLockScreen = NULL;
 
 static Float32 gSavedMicVolume = 0.75f;
-static BOOL gMicMuted = NO;
+static BOOL    gMicMuted = NO;
 
-static BOOL gAirplaneOn = NO;
-static BOOL gPrevWifiOn = YES;
-static BOOL gPrevBtOn = YES;
+static float   gSavedBrightness = 0.8f;
+static BOOL    gDisplayOff = NO;
+
+static BOOL    gPrevWifiOn = YES;
+static BOOL    gPrevBtOn = YES;
 static NSString *gWifiDevice = @"en1";
+
+static NSPanel *gHudPanel = nil;
+static NSTimer *gHudTimer = nil;
+
+/* Native macOS translucent glass HUD (bottom-center, auto-fades, zero permissions) */
+static void showHUD(NSString *symbolName, NSString *text) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (gHudTimer) {
+            [gHudTimer invalidate];
+            gHudTimer = nil;
+        }
+        if (gHudPanel) {
+            [gHudPanel orderOut:nil];
+            gHudPanel = nil;
+        }
+
+        NSScreen *screen = [NSScreen mainScreen];
+        if (!screen) return;
+        NSRect sf = screen.frame;
+        CGFloat w = 230.0, h = 64.0;
+        NSRect frame = NSMakeRect(
+            sf.origin.x + (sf.size.width - w) * 0.5,
+            sf.origin.y + 120.0,
+            w, h
+        );
+
+        NSPanel *panel = [[NSPanel alloc] initWithContentRect:frame
+                                                    styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
+                                                      backing:NSBackingStoreBuffered
+                                                        defer:NO];
+        panel.opaque = NO;
+        panel.backgroundColor = [NSColor clearColor];
+        panel.hasShadow = YES;
+        panel.ignoresMouseEvents = YES;
+        panel.level = kCGOverlayWindowLevel;
+        panel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces |
+                                   NSWindowCollectionBehaviorStationary |
+                                   NSWindowCollectionBehaviorIgnoresCycle;
+
+        NSVisualEffectView *vev = [[NSVisualEffectView alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
+        vev.material = NSVisualEffectMaterialHUDWindow;
+        vev.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+        vev.state = NSVisualEffectStateActive;
+        vev.wantsLayer = YES;
+        vev.layer.cornerRadius = 16.0;
+        vev.layer.masksToBounds = YES;
+
+        NSImageView *iconView = [[NSImageView alloc] initWithFrame:NSMakeRect(18, 16, 32, 32)];
+        if (@available(macOS 11.0, *)) {
+            NSImage *img = [NSImage imageWithSystemSymbolName:symbolName accessibilityDescription:text];
+            NSImageSymbolConfiguration *cfg = [NSImageSymbolConfiguration configurationWithPointSize:22 weight:NSFontWeightMedium];
+            iconView.image = [img imageWithSymbolConfiguration:cfg];
+            iconView.contentTintColor = [NSColor labelColor];
+        }
+        [vev addSubview:iconView];
+
+        NSTextField *label = [NSTextField labelWithString:text];
+        label.frame = NSMakeRect(60, 20, w - 74, 24);
+        label.font = [NSFont systemFontOfSize:14 weight:NSFontWeightSemibold];
+        label.textColor = [NSColor labelColor];
+        label.lineBreakMode = NSLineBreakByTruncatingTail;
+        [vev addSubview:label];
+
+        panel.contentView = vev;
+        [panel orderFrontRegardless];
+        gHudPanel = panel;
+
+        gHudTimer = [NSTimer scheduledTimerWithTimeInterval:1.3 repeats:NO block:^(NSTimer * _Nonnull t) {
+            (void)t;
+            [NSAnimationContext runAnimationGroup:^(NSAnimationContext *ctx) {
+                ctx.duration = 0.25;
+                gHudPanel.animator.alphaValue = 0.0;
+            } completionHandler:^{
+                [gHudPanel orderOut:nil];
+                gHudPanel = nil;
+            }];
+            gHudTimer = nil;
+        }];
+    });
+}
 
 static NSString *runCommand(NSString *launchPath, NSArray<NSString *> *args) {
     NSTask *task = [[NSTask alloc] init];
@@ -65,14 +155,6 @@ static void runAsync(NSString *launchPath, NSArray<NSString *> *args) {
     });
 }
 
-static void showNotification(NSString *title, NSString *body) {
-    NSString *script = [NSString stringWithFormat:
-        @"display notification \"%@\" with title \"%@\"",
-        [body stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""],
-        [title stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""]];
-    runAsync(@"/usr/bin/osascript", @[@"-e", script]);
-}
-
 static void detectWifiDevice(void) {
     NSString *out = runCommand(@"/usr/sbin/networksetup", @[@"-listallhardwareports"]);
     NSArray<NSString *> *lines = [out componentsSeparatedByString:@"\n"];
@@ -90,11 +172,20 @@ static void detectWifiDevice(void) {
     }
 }
 
-static void initBluetoothAPI(void) {
-    void *handle = dlopen("/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth", RTLD_LAZY);
-    if (handle) {
-        gBTGetState = (BTGetStateFn)dlsym(handle, "IOBluetoothPreferenceGetControllerPowerState");
-        gBTSetState = (BTSetStateFn)dlsym(handle, "IOBluetoothPreferenceSetControllerPowerState");
+static void initPrivateAPIs(void) {
+    void *bt = dlopen("/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth", RTLD_LAZY);
+    if (bt) {
+        gBTGetState = (BTGetStateFn)dlsym(bt, "IOBluetoothPreferenceGetControllerPowerState");
+        gBTSetState = (BTSetStateFn)dlsym(bt, "IOBluetoothPreferenceSetControllerPowerState");
+    }
+    void *ds = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY);
+    if (ds) {
+        gDSGetBright = (DSGetBrightFn)dlsym(ds, "DisplayServicesGetBrightness");
+        gDSSetBright = (DSSetBrightFn)dlsym(ds, "DisplayServicesSetBrightness");
+    }
+    void *lg = dlopen("/System/Library/PrivateFrameworks/login.framework/login", RTLD_LAZY);
+    if (lg) {
+        gLockScreen = (LockScreenFn)dlsym(lg, "SACLockScreenImmediate");
     }
 }
 
@@ -107,7 +198,7 @@ static void setWifiPower(BOOL on) {
     runCommand(@"/usr/sbin/networksetup", @[@"-setairportpower", gWifiDevice, on ? @"on" : @"off"]);
 }
 
-/* F4: Mic Mute Toggle (CoreAudio input volume + hardware mute if supported) */
+/* F4: Mic Mute Toggle (CoreAudio input mute + volume + native HUD) */
 static void handleMicMute(void) {
     AudioDeviceID deviceID = kAudioObjectUnknown;
     UInt32 size = sizeof(deviceID);
@@ -117,6 +208,7 @@ static void handleMicMute(void) {
         kAudioObjectPropertyElementMain
     };
     if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &defaultAddr, 0, NULL, &size, &deviceID) != noErr || deviceID == kAudioObjectUnknown) {
+        NSLog(@"F4 MicMute: no default input device");
         return;
     }
 
@@ -136,22 +228,16 @@ static void handleMicMute(void) {
 
     Float32 curVol = 0.0f;
     UInt32 volSize = sizeof(curVol);
-    if (hasVol) {
-        AudioObjectGetPropertyData(deviceID, &volAddr, 0, NULL, &volSize, &curVol);
-    }
+    if (hasVol) AudioObjectGetPropertyData(deviceID, &volAddr, 0, NULL, &volSize, &curVol);
 
     UInt32 curMute = 0;
     UInt32 muteSize = sizeof(curMute);
-    if (hasMute) {
-        AudioObjectGetPropertyData(deviceID, &muteAddr, 0, NULL, &muteSize, &curMute);
-    }
+    if (hasMute) AudioObjectGetPropertyData(deviceID, &muteAddr, 0, NULL, &muteSize, &curMute);
 
-    BOOL currentlyMuted = gMicMuted || (hasMute && curMute != 0) || (hasVol && curVol <= 0.001f);
+    BOOL currentlyMuted = (hasMute && curMute != 0) || (hasVol && curVol <= 0.001f);
 
     if (!currentlyMuted) {
-        if (hasVol && curVol > 0.01f) {
-            gSavedMicVolume = curVol;
-        }
+        if (hasVol && curVol > 0.05f) gSavedMicVolume = curVol;
         gMicMuted = YES;
         if (hasMute) {
             UInt32 m = 1;
@@ -161,24 +247,58 @@ static void handleMicMute(void) {
             Float32 z = 0.0f;
             AudioObjectSetPropertyData(deviceID, &volAddr, 0, NULL, sizeof(z), &z);
         }
-        showNotification(@"Microphone", @"Microphone Muted");
+        NSLog(@"F4 MicMute: MUTED (saved=%.2f)", gSavedMicVolume);
+        showHUD(@"mic.slash.fill", @"Mic Muted");
     } else {
         gMicMuted = NO;
+        Float32 restore = (gSavedMicVolume > 0.05f) ? gSavedMicVolume : 0.75f;
         if (hasMute) {
             UInt32 m = 0;
             AudioObjectSetPropertyData(deviceID, &muteAddr, 0, NULL, sizeof(m), &m);
         }
         if (hasVol) {
-            Float32 restore = (gSavedMicVolume > 0.05f) ? gSavedMicVolume : 0.75f;
             AudioObjectSetPropertyData(deviceID, &volAddr, 0, NULL, sizeof(restore), &restore);
         }
-        showNotification(@"Microphone", [NSString stringWithFormat:@"Microphone On (%d%%)", (int)roundf(((gSavedMicVolume > 0.05f) ? gSavedMicVolume : 0.75f) * 100.0f)]);
+        NSLog(@"F4 MicMute: UNMUTED (vol=%.2f)", restore);
+        showHUD(@"mic.fill", [NSString stringWithFormat:@"Mic On (%d%%)", (int)roundf(restore * 100.0f)]);
     }
 }
 
-/* F6: Display Off */
+/* F6: Safe Display Backlight Off/On (keeps eDP link alive so wake is instant!) */
 static void handleDisplayOff(void) {
-    runAsync(@"/usr/bin/pmset", @[@"displaysleepnow"]);
+    if (!gDSGetBright || !gDSSetBright) return;
+    CGDirectDisplayID d = CGMainDisplayID();
+    float cur = 1.0f;
+    gDSGetBright(d, &cur);
+
+    if (cur > 0.01f) {
+        gSavedBrightness = cur;
+        gDisplayOff = YES;
+        gDSSetBright(d, 0.0f);
+        NSLog(@"F6 DisplayOff: backlight -> 0.0 (saved=%.2f)", gSavedBrightness);
+    } else {
+        float restore = (gSavedBrightness > 0.05f) ? gSavedBrightness : 0.8f;
+        gDisplayOff = NO;
+        gDSSetBright(d, restore);
+        NSLog(@"F6 DisplayOff: backlight -> %.2f", restore);
+        showHUD(@"sun.max.fill", @"Display On");
+    }
+}
+
+/* F11: Safe Sleep (Lock Screen + Backlight Off, avoids FX506 eDP S3 wake hang) */
+static void handleSafeSleep(void) {
+    if (gDSGetBright && gDSSetBright) {
+        CGDirectDisplayID d = CGMainDisplayID();
+        float cur = 1.0f;
+        gDSGetBright(d, &cur);
+        if (cur > 0.05f) gSavedBrightness = cur;
+        gDisplayOff = YES;
+        gDSSetBright(d, 0.0f);
+    }
+    NSLog(@"F11 SafeSleep: locking screen + backlight off");
+    if (gLockScreen) {
+        gLockScreen();
+    }
 }
 
 /* F9: Change Display (Mirror <-> Extend with 2+ displays, or Displays Settings with 1) */
@@ -186,6 +306,8 @@ static void handleChangeDisplay(void) {
     CGDirectDisplayID displays[16];
     uint32_t count = 0;
     if (CGGetOnlineDisplayList(16, displays, &count) != kCGErrorSuccess || count < 2) {
+        NSLog(@"F9 ChangeDisplay: 1 display -> opening Displays Settings");
+        showHUD(@"display", @"Displays Settings");
         runAsync(@"/usr/bin/open", @[@"x-apple.systempreferences:com.apple.Displays-Settings.extension"]);
         return;
     }
@@ -194,27 +316,22 @@ static void handleChangeDisplay(void) {
     BOOL isMirrored = CGDisplayIsInMirrorSet(mainDisplay);
 
     CGDisplayConfigRef cfg = NULL;
-    if (CGBeginDisplayConfiguration(&cfg) != kCGErrorSuccess) {
-        return;
-    }
+    if (CGBeginDisplayConfiguration(&cfg) != kCGErrorSuccess) return;
 
     for (uint32_t i = 0; i < count; i++) {
         if (displays[i] == mainDisplay) continue;
-        if (isMirrored) {
-            CGConfigureDisplayMirrorOfDisplay(cfg, displays[i], kCGNullDirectDisplay);
-        } else {
-            CGConfigureDisplayMirrorOfDisplay(cfg, displays[i], mainDisplay);
-        }
+        CGConfigureDisplayMirrorOfDisplay(cfg, displays[i], isMirrored ? kCGNullDirectDisplay : mainDisplay);
     }
 
     if (CGCompleteDisplayConfiguration(cfg, kCGConfigureForSession) == kCGErrorSuccess) {
-        showNotification(@"Display", isMirrored ? @"Switched to Extended Display" : @"Switched to Mirrored Display");
+        NSLog(@"F9 ChangeDisplay: %s", isMirrored ? "Extended" : "Mirrored");
+        showHUD(@"display.2", isMirrored ? @"Display Extended" : @"Display Mirrored");
     } else {
         CGCancelDisplayConfiguration(cfg);
     }
 }
 
-/* F12: Airplane Mode (Wi-Fi + Bluetooth toggle) */
+/* F12: Airplane Mode (Wi-Fi + Bluetooth toggle + native HUD) */
 static void handleAirplaneMode(void) {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         BOOL wifiOn = getWifiPower();
@@ -223,17 +340,17 @@ static void handleAirplaneMode(void) {
         if (wifiOn || btOn) {
             gPrevWifiOn = wifiOn;
             gPrevBtOn = btOn;
-            gAirplaneOn = YES;
             if (wifiOn) setWifiPower(NO);
             if (btOn && gBTSetState) gBTSetState(0);
-            showNotification(@"Airplane Mode", @"Airplane Mode On (Wi-Fi & Bluetooth Off)");
+            NSLog(@"F12 AirplaneMode: ON");
+            showHUD(@"airplane", @"Airplane Mode On");
         } else {
-            gAirplaneOn = NO;
             BOOL restoreWifi = gPrevWifiOn || !gPrevBtOn;
             BOOL restoreBt = gPrevBtOn || !gPrevWifiOn;
             if (restoreWifi) setWifiPower(YES);
             if (restoreBt && gBTSetState) gBTSetState(1);
-            showNotification(@"Airplane Mode", @"Airplane Mode Off (Wireless Restored)");
+            NSLog(@"F12 AirplaneMode: OFF");
+            showHUD(@"wifi", @"Airplane Mode Off");
         }
     });
 }
@@ -247,20 +364,12 @@ static OSStatus hotKeyHandler(EventHandlerCallRef nextHandler, EventRef theEvent
     }
 
     switch (hkID.id) {
-        case kHotKeyMicMute:
-            handleMicMute();
-            break;
-        case kHotKeyDisplayOff:
-            handleDisplayOff();
-            break;
-        case kHotKeyAirplaneMode:
-            handleAirplaneMode();
-            break;
-        case kHotKeyChangeDisplay:
-            handleChangeDisplay();
-            break;
-        default:
-            break;
+        case kHotKeyMicMute:       handleMicMute(); break;
+        case kHotKeyDisplayOff:    handleDisplayOff(); break;
+        case kHotKeyAirplaneMode:  handleAirplaneMode(); break;
+        case kHotKeyChangeDisplay: handleChangeDisplay(); break;
+        case kHotKeySafeSleep:     handleSafeSleep(); break;
+        default: break;
     }
     return noErr;
 }
@@ -273,23 +382,29 @@ int main(int argc, const char *argv[]) {
         [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
 
         detectWifiDevice();
-        initBluetoothAPI();
+        initPrivateAPIs();
 
         EventTypeSpec eventType = { kEventClassKeyboard, kEventHotKeyPressed };
         InstallApplicationEventHandler(&hotKeyHandler, 1, &eventType, NULL, NULL);
 
-        EventHotKeyRef r1 = NULL, r2 = NULL, r3 = NULL, r4 = NULL;
+        EventHotKeyRef r1 = NULL, r2 = NULL, r3 = NULL, r4 = NULL, r5 = NULL;
         EventHotKeyID id1 = { 'TUFK', kHotKeyMicMute };
         EventHotKeyID id2 = { 'TUFK', kHotKeyDisplayOff };
         EventHotKeyID id3 = { 'TUFK', kHotKeyAirplaneMode };
         EventHotKeyID id4 = { 'TUFK', kHotKeyChangeDisplay };
+        EventHotKeyID id5 = { 'TUFK', kHotKeySafeSleep };
 
         RegisterEventHotKey(kVK_F16, 0, id1, GetApplicationEventTarget(), 0, &r1);
         RegisterEventHotKey(kVK_F17, 0, id2, GetApplicationEventTarget(), 0, &r2);
         RegisterEventHotKey(kVK_F18, 0, id3, GetApplicationEventTarget(), 0, &r3);
         RegisterEventHotKey(kVK_F19, 0, id4, GetApplicationEventTarget(), 0, &r4);
+        RegisterEventHotKey(kVK_F20, 0, id5, GetApplicationEventTarget(), 0, &r5);
 
-        NSLog(@"tuf-fnkeys started (wifi=%@, bt=%s)", gWifiDevice, gBTGetState ? "ok" : "unavailable");
+        NSLog(@"tuf-fnkeys started (wifi=%@, bt=%s, ds=%s, lock=%s)",
+              gWifiDevice,
+              gBTGetState ? "ok" : "no",
+              gDSSetBright ? "ok" : "no",
+              gLockScreen ? "ok" : "no");
         [NSApp run];
     }
     return 0;
