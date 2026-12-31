@@ -290,17 +290,36 @@
 						<string>;Items must be strings in the form of scanfrom=scanto (in hex)</string>
 						<string>e027=0;disable discrete fnkeys toggle</string>
 						<string>e028=0;disable discrete trackpad toggle</string>
+						<string>e037=64;prevent physical PrtSc from toggling trackpad</string>
+						<string>e029=e037;F10 ACPI Notify 0x0429 toggles I2C trackpad natively</string>
 					</array>
 					<key>HIDF12EjectDelay</key>
 					<integer>250</integer>
 					<key>LogScanCodes</key>
 					<integer>0</integer>
+					<key>Macro Inversion</key>
+					<array>
+						<string>;Fn+F9 (Win+P) -&gt; F19 (0x6a make / 0xea break) for Change Display</string>
+						<data>
+						//8BagAAAAACWwEZ
+						</data>
+						<data>
+						//8B6gAAAAAC2wGZ
+						</data>
+						<data>
+						//8B6gAAAAABmQLb
+						</data>
+					</array>
 					<key>Make Application key into Apple Fn key</key>
 					<false/>
 					<key>Make Application key into right windows</key>
 					<true/>
 					<key>Make right modifier keys into Hangul and Hanja</key>
 					<false/>
+					<key>MaximumMacroTime</key>
+					<integer>35000000</integer>
+					<key>RemapPrntScr</key>
+					<true/>
 					<key>SleepPressTime</key>
 					<integer>0</integer>
 					<key>Swap capslock and left control</key>
