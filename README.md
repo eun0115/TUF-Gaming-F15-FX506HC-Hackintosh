@@ -31,7 +31,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Trackpad (`ELAN1203`)** — Fixed via `SSDT-TPD0.aml` + `I2C0.TPD0._STA → XSTA` rename + `VoodooI2C` 2.9.1 / `VoodooI2CHID` / `VoodooInput` (full Precision multitouch, polling mode).
 - [x] **Internal Keyboard (`MSFT0001`)** — Working via `VoodooPS2Controller` + `VoodooPS2Keyboard`.
 - [x] **Ethernet (`RTL8111`)** — Working on `en0` via `RealtekRTL8111.kext`.
-- [x] **Audio (`ALC256`)** — Internal speakers (`0x14`) and internal Microphone Array (`0x12` DMIC) confirmed working via `AppleALC` (`layout-id = 77`); enabled `alc-verbs = <01000000>` to apply Linux `alc256_init` / `coef0256` headphone amp COEF verbs (`0x57/0x04` High Power, `0x20/0x45 = 0xd489`, `0x20/0x1b = 0x0e6b`, `0x20/0x36 = 0x5757`) for the 3.5mm headphone jack (`0x21`).
+- [x] **Audio (`ALC256`)** — **Internal speakers (`0x14`), internal Microphone Array (`0x12` DMIC), and 3.5mm headphone jack (`0x21`) all confirmed working** via `AppleALC` (`layout-id = 77` + `alc-verbs`).
 - [x] **Bluetooth (`8087:0032`)** — Controller active via `IntelBluetoothFirmware` + `IntelBTPatcher` + `BlueToolFixup`.
 - [x] **Battery & Power Status** — Battery percentage, charging state, and cycle info reporting via `SMCBatteryManager`.
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
