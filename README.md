@@ -36,7 +36,6 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Battery & Power Status** — Battery percentage, charging state, and cycle info reporting via `SMCBatteryManager`.
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
 - [x] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Full **Metal 2** acceleration with **1536 MB** VRAM, **1920×1080 @ 144.00 Hz**, **30-Bit Color (`ARGB2101010`)**, and internal brightness control via patched `WhateverXe 0.9.0` + `WhateverXe-Graphics 0.4.6` + `AMFIAnchor 0.1.2` (`XELPSmallGTQualified = Yes`, `TGLAcceleratorAdmissionReady = Yes`, `WhateverXeSkipGPUTicks = Yes`, `TGLThrottleGuardRouted = Yes`).
-- [x] **NVIDIA RTX 3050 dGPU Disable (`10DE:25A2`)** — Powered off via `\_SB.PC00.PEG1.PG00._OFF ()` in `SSDT-Disable_GPU_PEG1.aml` and hidden alongside NVIDIA HDAU (`10DE:2291`) via `DeviceProperties`; no longer appears in `SPDisplaysDataType`.
 - [x] **Wi-Fi & AirDrop (`Intel AX210`)** — Native macOS Wi-Fi menu bar, WPA3, **AirDrop**, and **automatic cold-boot auto-connect confirmed working** via `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`) + `-btleadv` + automatic once-per-boot Wi-Fi kickstart in `Tools/tuf-fnkeys/tuf-fnkeys.m`.
 - [x] **Built-in HDMI Port (`DDI B` / `AppleIntelFramebuffer@1`)** — **Verified working** directly on Intel UHD iGPU! Installed 8-bit Force-RGB Display Override (`Tools/display-override/DisplayProductID-1` → `/Library/Displays/Contents/Resources/Overrides/DisplayVendorID-4824/DisplayProductID-1`) to fix YCbCr magenta/cyan chroma inversion and broken `1920×1200@30Hz` TV default.
 - [x] **Display Brightness & Volume Hotkeys (`F1–F3`, `F7–F8`)** — Volume (`F1–F3`) and **full 100% internal brightness** (`F7–F8` via `SSDT-PNLF` + `BrightnessKeys` + `WhateverXe` `#325` PWM duty scaling for `0x17700 = 96000`) confirmed working.
@@ -46,6 +45,8 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
+- [ ] **Random hard freezes** — Whole machine locks up (pointer, keyboard and USB dead, nothing logged). Root cause not found. Ruled out by testing: NVMe APST, `alc-verbs`, `TXHC.HS01`; skipping `GPU_TICKS` in the GPU hang dump did not stop them either.
+- [ ] **NVIDIA RTX 3050 dGPU power-off (`10DE:25A2`)** — Previously marked working, but it only hid the device: `PGOF` aborted on every boot with `AE_AML_UNINITIALIZED_LOCAL` because `PEGP._INI` runs before the EC sets `ECOK`, so the dGPU stayed powered with its PCIe link up. `SSDT-Disable_GPU_PEG1.aml` now sets `ECOK` around the `PGOF` call. Not boot-tested yet; after a restart `PEGP` should be missing under `PEG1` in IORegistry and the boot log should have no `PGOF` error.
 - [ ] **Function Keys (`F4`, `F6`, `F10`, `F11`)** — Upgraded `tuf-fnkeys` with native translucent macOS glass HUD (`F4` Mic Mute + `F9`/`F12`), safe instant-wake backlight toggle for `F6` (`DisplayServicesSetBrightness` `0.0` ↔ saved), safe Lock Screen + backlight off for `F11` (`SACLockScreenImmediate`, avoiding FX506 eDP S3 wake hang), and `Ctrl+Win+F24` Precision Touchpad macro inversion for `F10`. Ready to verify.
 - [ ] **Sleep / Wake** — `F11` uses safe Lock Screen + backlight off (`SACLockScreenImmediate`); S3 lid sleep untested (note: eDP Phase 1/2 retrain on wake is a known `WhateverXe` limitation).
 - [ ] **Webcam** — Enumerated on `XHCI.HS07` (Internal, `255`); real-world camera test pending.
@@ -92,4 +93,6 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `cac07af` | Add 8-bit Force-RGB Display Override (`Tools/display-override/DisplayProductID-1`) for built-in Intel iGPU HDMI (`DDI B` / `KK TV`) to fix YCbCr magenta/cyan chroma inversion and broken `1920×1200@30Hz` default |
 | `fd9dda4` | Mark built-in HDMI (`KK TV (RGB)`) verified working and add automatic once-per-boot Wi-Fi kickstart in `Tools/tuf-fnkeys/tuf-fnkeys.m` for `ForbiddenItlwm`'s `SCAN_MANAGER_STATE_HALTED` boot race |
 | `9c58d9b` | Switch `AppleALC` `ALC256` `layout-id` to `100` (adds COEF verbs `0x10=0x0020` & `0x45=0x5089` for 3.5mm headphone combo jack while keeping `0x14` speakers + `0x12` internal mic) and add `TXHC.HS01` to `UTBMap.kext` for USB-C USB 2.0 audio dongles |
-| *(latest)* | Mark Wi-Fi cold-boot auto-connect verified; restore `layout-id = 77` and enable `alc-verbs = <01000000>` for live `ALC256` headphone amp COEF initialization |
+| `179d3a2` | Mark Wi-Fi cold-boot auto-connect verified; restore `layout-id = 77` and enable `alc-verbs = <01000000>` for live `ALC256` headphone amp COEF initialization |
+| `6d42991` | Skip `GPU_TICKS` (`0x2910`) in `WhateverXe`'s GPU hang dump |
+| *(latest)* | Fix `SSDT-Disable_GPU_PEG1.aml` so the RTX 3050 power-off (`PGOF`) no longer aborts at boot |
