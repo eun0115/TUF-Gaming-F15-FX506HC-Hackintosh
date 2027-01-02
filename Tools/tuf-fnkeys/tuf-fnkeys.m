@@ -342,6 +342,11 @@ static void handleSafeSleep(void) {
 
 /* F9: Change Display (Mirror <-> Extend with 2+ displays, or Displays Settings with 1) */
 static void handleChangeDisplay(void) {
+    static NSTimeInterval lastDisplayTrigger = 0;
+    NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
+    if (now - lastDisplayTrigger < 0.6) return;
+    lastDisplayTrigger = now;
+
     CGDirectDisplayID displays[16];
     uint32_t count = 0;
     if (CGGetOnlineDisplayList(16, displays, &count) != kCGErrorSuccess || count < 2) {
@@ -427,7 +432,7 @@ int main(int argc, const char *argv[]) {
         EventTypeSpec eventType = { kEventClassKeyboard, kEventHotKeyPressed };
         InstallApplicationEventHandler(&hotKeyHandler, 1, &eventType, NULL, NULL);
 
-        EventHotKeyRef r1 = NULL, r2 = NULL, r3 = NULL, r4 = NULL, r5 = NULL;
+        EventHotKeyRef r1 = NULL, r2 = NULL, r3 = NULL, r4 = NULL, r4b = NULL, r5 = NULL;
         EventHotKeyID id1 = { 'TUFK', kHotKeyMicMute };
         EventHotKeyID id2 = { 'TUFK', kHotKeyDisplayOff };
         EventHotKeyID id3 = { 'TUFK', kHotKeyAirplaneMode };
@@ -438,6 +443,7 @@ int main(int argc, const char *argv[]) {
         RegisterEventHotKey(kVK_F17, 0, id2, GetApplicationEventTarget(), 0, &r2);
         RegisterEventHotKey(kVK_F18, 0, id3, GetApplicationEventTarget(), 0, &r3);
         RegisterEventHotKey(kVK_F19, 0, id4, GetApplicationEventTarget(), 0, &r4);
+        RegisterEventHotKey(kVK_F19, cmdKey, id4, GetApplicationEventTarget(), 0, &r4b);
         RegisterEventHotKey(kVK_F20, 0, id5, GetApplicationEventTarget(), 0, &r5);
 
         NSLog(@"tuf-fnkeys started (wifi=%@, bt=%s, ds=%s, lock=%s)",
