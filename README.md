@@ -35,21 +35,21 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Bluetooth (`8087:0032`)** — Controller active via `IntelBluetoothFirmware` + `IntelBTPatcher` + `BlueToolFixup`.
 - [x] **Battery & Power Status** — Battery percentage, charging state, and cycle info reporting via `SMCBatteryManager`.
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
-- [x] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Full **Metal 2** acceleration with **1536 MB** VRAM, **1920×1080 @ 144.00 Hz**, **30-Bit Color (`ARGB2101010`)**, and internal brightness control via patched `WhateverXe 0.9.0` + `WhateverXe-Graphics 0.4.6` + `AMFIAnchor 0.1.2` (`XELPSmallGTQualified = Yes`, `TGLAcceleratorAdmissionReady = Yes`, `WhateverXeSkipGPUTicks = Yes`, `TGLThrottleGuardRouted = Yes`).
+- [x] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Full **Metal 2** acceleration with **1536 MB** VRAM, **1920×1080 @ 144.00 Hz**, **30-Bit Color (`ARGB2101010`)**, full host RPS boost clocks (**1200–1450 MHz**), and internal brightness control via patched `WhateverXe 0.9.0` + `WhateverXe-Graphics 0.4.6` + `AMFIAnchor 0.1.2` (`XELPSmallGTQualified = Yes`, `TGLAcceleratorAdmissionReady = Yes`, `WhateverXeSkipGPUTicks = Yes`, `TGLThrottleGuardRouted = Yes`, `-wex-tgl-hold-render-wake`, `-wex-noccs`, `-wex-no-video`), confirmed working cleanly alongside Chrome and `ForbiddenItlwm`.
 - [x] **Wi-Fi & AirDrop (`Intel AX210`)** — Native macOS Wi-Fi menu bar, WPA3, **AirDrop**, and **automatic cold-boot auto-connect confirmed working** via `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`) + `-btleadv` + automatic once-per-boot Wi-Fi kickstart in `Tools/tuf-fnkeys/tuf-fnkeys.m`.
 - [x] **Built-in HDMI Port (`DDI B` / `AppleIntelFramebuffer@1`)** — **Verified working** directly on Intel UHD iGPU! Installed 8-bit Force-RGB Display Override (`Tools/display-override/DisplayProductID-1` → `/Library/Displays/Contents/Resources/Overrides/DisplayVendorID-4824/DisplayProductID-1`) to fix YCbCr magenta/cyan chroma inversion and broken `1920×1200@30Hz` TV default.
 - [x] **Display Brightness & Volume Hotkeys (`F1–F3`, `F7–F8`)** — Volume (`F1–F3`) and **full 100% internal brightness** (`F7–F8` via `SSDT-PNLF` + `BrightnessKeys` + `WhateverXe` `#325` PWM duty scaling for `0x17700 = 96000`) confirmed working.
 - [x] **Internal Panel Refresh Rate Guard (`CMN1521` 144 Hz-only EDID)** — Verified live (`Available refresh rates: [144.0]`) via `Tools/display-override/DisplayProductID-1521`; default ColorSync profile set to **sRGB IEC61966-2.1**.
-- [x] **Function Keys (`F1–F3`, `F5`, `F7–F9`, `F12`)** — Volume (`F1–F3`), Aura RGB (`F5` via WMI `0x00100056`), Brightness (`F7–F8`), Change Display (`F9`), and Airplane Mode (`F12`) confirmed working!
+- [x] **Function Keys (`F1–F5`, `F7–F9`, `F12`)** — Volume (`F1–F3`), Mic Mute HUD (`F4`), Aura RGB (`F5` via WMI `0x00100056`), Brightness (`F7–F8`), Change Display (`F9`), and Airplane Mode (`F12`) confirmed working!
 - [x] **USB Port Mapping (`UTBMap.kext`)** — Verified working: hardware-exact `UTBMap.kext` derived from OEM `xh_thdd4` ACPI (`XHCI` 9 ports: `HS01–04`, `HS07`, `HS14`, `SS01–03`; `TXHC` 1 port: `SS01` Type-C+Sw). All 3× USB 3.2 Type-A ports and USB-C/Thunderbolt SuperSpeed data (`TXHC.SS01`) active under the 15-port limit.
+- [x] **Webcam** — Built-in `USB2.0 HD UVC WebCam` on `XHCI.HS07` (Internal, `255`) confirmed working out of the box.
+- [x] **System Stability (Chrome / GPU Hard Freezes Fixed)** — Eliminated full-system lockups (dead USB/keyboard/display, no panic) by adding `-wex-tgl-hold-render-wake`, `-wex-noccs`, and `-wex-no-video` to patched `WhateverXe` (`322ba89`), keeping full Metal 2 acceleration and 1200–1450 MHz host RPS GPU boost clocks.
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
-- [ ] **Random hard freezes** — Whole machine locks up (pointer, keyboard and USB dead, nothing logged). Root cause not found. Ruled out by testing: NVMe APST, `alc-verbs`, `TXHC.HS01`; skipping `GPU_TICKS` in the GPU hang dump did not stop them either.
 - [ ] **NVIDIA RTX 3050 dGPU power-off (`10DE:25A2`)** — Previously marked working, but it only hid the device: `PGOF` aborted on every boot with `AE_AML_UNINITIALIZED_LOCAL` because `PEGP._INI` runs before the EC sets `ECOK`, so the dGPU stayed powered with its PCIe link up. `SSDT-Disable_GPU_PEG1.aml` now sets `ECOK` around the `PGOF` call. Boot-tested once: the `PGOF` error is gone and macOS no longer enumerates the dGPU or its HDAU. Still open: `PEG1` keeps reporting its old link status, so the actual power cut is not directly confirmed.
-- [ ] **Function Keys (`F4`, `F6`, `F10`, `F11`)** — Upgraded `tuf-fnkeys` with native translucent macOS glass HUD (`F4` Mic Mute + `F9`/`F12`), safe instant-wake backlight toggle for `F6` (`DisplayServicesSetBrightness` `0.0` ↔ saved), safe Lock Screen + backlight off for `F11` (`SACLockScreenImmediate`, avoiding FX506 eDP S3 wake hang), and `Ctrl+Win+F24` Precision Touchpad macro inversion for `F10`. Ready to verify.
+- [ ] **Function Keys (`F6`, `F10`, `F11`)** — `F4` Mic Mute HUD is verified working. `F10` trackpad toggle does not trigger yet (needs PS/2 scan code capture); `F6` (safe instant-wake backlight toggle via `DisplayServicesSetBrightness`) and `F11` (safe Lock Screen + backlight off via `SACLockScreenImmediate`) remain to be verified.
 - [ ] **Sleep / Wake** — `F11` uses safe Lock Screen + backlight off (`SACLockScreenImmediate`); S3 lid sleep untested (note: eDP Phase 1/2 retrain on wake is a known `WhateverXe` limitation).
-- [ ] **Webcam** — Enumerated on `XHCI.HS07` (Internal, `255`); real-world camera test pending.
 
 ### Not Working / Unsupported
 - [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers); disabled via ACPI + `DeviceProperties`.
@@ -59,8 +59,8 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 
 ## Next Up / Polish Queue
 
-1. **Verify `F4`, `F6`, `F10`, `F11` Function Keys** — Confirm mic mute HUD, safe backlight-off wake, trackpad toggle, and lock-screen wake.
-2. **Webcam & Sleep / Wake Check** — Quick camera check in Photo Booth / FaceTime.
+1. **Fix `F10` Trackpad Toggle & Verify `F6`/`F11`** — Capture `Fn+F10` PS/2 scan code and confirm `F6`/`F11` wake.
+2. **Optional Cleanup** — Remove temporary `FreezeRecorder` LaunchDaemon (`/Users/Shared/FreezeRecorder`, ~261 MB) and optionally re-enable Chrome hardware acceleration.
 3. **Clean Up Verbose Boot** — Remove `-v` from `boot-args` once everything is finalized.
 
 ---
@@ -94,5 +94,8 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `fd9dda4` | Mark built-in HDMI (`KK TV (RGB)`) verified working and add automatic once-per-boot Wi-Fi kickstart in `Tools/tuf-fnkeys/tuf-fnkeys.m` for `ForbiddenItlwm`'s `SCAN_MANAGER_STATE_HALTED` boot race |
 | `9c58d9b` | Switch `AppleALC` `ALC256` `layout-id` to `100` (adds COEF verbs `0x10=0x0020` & `0x45=0x5089` for 3.5mm headphone combo jack while keeping `0x14` speakers + `0x12` internal mic) and add `TXHC.HS01` to `UTBMap.kext` for USB-C USB 2.0 audio dongles |
 | `179d3a2` | Mark Wi-Fi cold-boot auto-connect verified; restore `layout-id = 77` and enable `alc-verbs = <01000000>` for live `ALC256` headphone amp COEF initialization |
+| `8fbb52f` | Mark 3.5mm headphone jack verified working on `ALC256` `layout-id = 77` |
 | `6d42991` | Skip `GPU_TICKS` (`0x2910`) in `WhateverXe`'s GPU hang dump |
-| *(latest)* | Fix `SSDT-Disable_GPU_PEG1.aml` so the RTX 3050 power-off (`PGOF`) no longer aborts at boot |
+| `3642755` | Fix `SSDT-Disable_GPU_PEG1.aml` (`ECOK` guard around `PGOF`) so RTX 3050 power-off runs at boot |
+| `e2c5671` | Document first boot with the RTX 3050 power-off fix |
+| `322ba89` | Prevent TGL-H Chrome/GPU hard freezes with `-wex-tgl-hold-render-wake`, `-wex-noccs`, and `-wex-no-video` in `WhateverXe` and `OC/config.plist` |
