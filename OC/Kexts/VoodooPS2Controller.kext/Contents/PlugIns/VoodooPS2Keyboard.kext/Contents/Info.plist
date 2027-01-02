@@ -337,7 +337,7 @@
 					<key>Make right modifier keys into Hangul and Hanja</key>
 					<false/>
 					<key>MaximumMacroTime</key>
-					<integer>35000000</integer>
+					<integer>100000000</integer>
 					<key>RemapPrntScr</key>
 					<true/>
 					<key>SleepPressTime</key>
