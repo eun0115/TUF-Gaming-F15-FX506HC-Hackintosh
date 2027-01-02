@@ -44,6 +44,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **USB Port Mapping (`UTBMap.kext`)** — Verified working: hardware-exact `UTBMap.kext` derived from OEM `xh_thdd4` ACPI (`XHCI` 9 ports: `HS01–04`, `HS07`, `HS14`, `SS01–03`; `TXHC` 1 port: `SS01` Type-C+Sw). All 3× USB 3.2 Type-A ports and USB-C/Thunderbolt SuperSpeed data (`TXHC.SS01`) active under the 15-port limit.
 - [x] **Webcam** — Built-in `USB2.0 HD UVC WebCam` on `XHCI.HS07` (Internal, `255`) confirmed working out of the box.
 - [x] **System Stability (Chrome / GPU Hard Freezes Fixed)** — Eliminated full-system lockups (dead USB/keyboard/display, no panic) by adding `-wex-tgl-hold-render-wake`, `-wex-noccs`, and `-wex-no-video` to patched `WhateverXe` (`322ba89`), keeping full Metal 2 acceleration and 1200–1450 MHz host RPS GPU boost clocks.
+- [x] **Apple Account / iServices** — Confirmed signed in and working cleanly after injecting `built-in = <01>` on Ethernet (`RP15.PXSX`) and Wi-Fi (`RP08.PXSX`), aligning `ROM` with the hardware MAC, enabling `AdviseFeatures = True`, and rotating to a clean `MacBookPro16,2` SMBIOS (`19244b5`, `1a535e3`).
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
@@ -99,3 +100,6 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `3642755` | Fix `SSDT-Disable_GPU_PEG1.aml` (`ECOK` guard around `PGOF`) so RTX 3050 power-off runs at boot |
 | `e2c5671` | Document first boot with the RTX 3050 power-off fix |
 | `322ba89` | Prevent TGL-H Chrome/GPU hard freezes with `-wex-tgl-hold-render-wake`, `-wex-noccs`, and `-wex-no-video` in `WhateverXe` and `OC/config.plist` |
+| `25a237b` | Mark Chrome/GPU freeze fix, `F4` mic mute, and webcam verified in `README.md` |
+| `19244b5` | Mark Ethernet (`RP15`) and Wi-Fi (`RP08`) `built-in = <01>` and align `ROM` with `en0` MAC for iServices |
+| `1a535e3` | Rotate `MacBookPro16,2` SMBIOS (`Serial`/`MLB`/`UUID`) via Acidanthera `macserial` and enable `AdviseFeatures = True` |
