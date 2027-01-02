@@ -48,12 +48,12 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Webcam** — Built-in `USB2.0 HD UVC WebCam` on `XHCI.HS07` (Internal, `255`) confirmed working out of the box.
 - [x] **System Stability (Chrome / GPU Hard Freezes Fixed)** — Eliminated full-system lockups (dead USB/keyboard/display, no panic) by adding `-wex-tgl-hold-render-wake`, `-wex-noccs`, and `-wex-no-video` to patched `WhateverXe` (`322ba89`), keeping full Metal 2 acceleration and 1200–1450 MHz host RPS GPU boost clocks.
 - [x] **Apple Account / iServices** — Confirmed signed in and working cleanly after injecting `built-in = <01>` on Ethernet (`RP15.PXSX`) and Wi-Fi (`RP08.PXSX`), aligning `ROM` with the hardware MAC, enabling `AdviseFeatures = True`, and rotating to a clean `MacBookPro16,2` SMBIOS (`19244b5`, `1a535e3`).
+- [x] **Sleep / Wake (S0ix Deep Idle)** — **Verified working!** Real Modern Standby (`IOPMDeepIdleSupported = Yes`, `IOPMSystemSleepType = 7`) via `SSDT-DEEPIDLE.aml` + `S0ixStandby.kext` (`v0.13.1`) + `DeepIdleInputWake.kext` (`v1.1.1`) + `XeGfx` DC9 (`-xefbsleep xeintelfbpower=229376`) + S0ix PCIe/device power gating (`-s0ixnogpureset -s0ixd3 -s0ixl12 -s0ixclkpm -s0ixwifipm -s0ixhdapm s0ixhdapg=0 -s0ixlpssd3 -s0ixlanpm -s0ixtpmidle -s0ixpwrbtnwake`). Fans stop completely on lid close (`CC7 = 99%`, `PC3 = 99%`, all NVMe/Wi-Fi/LAN links in L1.2 + HDA/I2C/TPM/driverless PCI in D3), fast wake (< 1 s) with display, brightness, trackpad, audio, Wi-Fi, and both GPUs (`XeGfx` + `NullMoth`) resuming cleanly.
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
-- [ ] **RTX 3050 Idle Power Saving (`nvrmgc6=1` GC6 Sleep)** — Optional next step via `XeGfx v0.3.2` `instalar.sh mux` + `nvrmgc6=1` so the RTX 3050 sleeps/powers off automatically on battery when idle.
-- [ ] **Function Keys (`F6`, `F10`, `F11`)** — `F4` Mic Mute HUD is verified working. `F10` trackpad toggle does not trigger yet (needs PS/2 scan code capture); `F6` (safe instant-wake backlight toggle via `DisplayServicesSetBrightness`) and `F11` (safe Lock Screen + backlight off via `SACLockScreenImmediate`) remain to be verified.
-- [ ] **Sleep / Wake** — `F11` uses safe Lock Screen + backlight off (`SACLockScreenImmediate`); S3/Deep Idle sleep with `XeGfx` + `NullMoth` (`-xefbsleep`) untested.
+- [ ] **RTX 3050 Idle Power Saving (`nvrmgc6=1` + `nvrmportd3=1` GC6 Sleep)** — Next step via `XeGfx v0.3.2` `instalar.sh mux` so the RTX 3050 sleeps/powers off automatically on battery when idle and powers down `PEG1` (`00:01.0`) during sleep (unlocking `PC10` / `SLP_S0`).
+- [ ] **Function Keys (`F6`, `F10`, `F11`)** — `F4` Mic Mute HUD is verified working. `F10` trackpad toggle does not trigger yet (needs PS/2 scan code capture); `F6` (safe instant-wake backlight toggle via `DisplayServicesSetBrightness`) and `F11` (currently safe Lock Screen + backlight off via `SACLockScreenImmediate`) remain to be verified.
 
 ### Not Working / Unsupported
 - [ ] **Native Thunderbolt 4 / USB4 PCIe Tunneling (`TDM0` `8086:9A1F`) & USB-C Video Output** — TBT4 tunneling is unsupported on x86 macOS (`AppleThunderboltNHI` lacks Tiger Lake USB4 SCM support). USB-C/Thunderbolt SuperSpeed **data** (`TXHC` `8086:9A17`) works cleanly; USB-C video output is left out of scope in favor of the built-in HDMI port.
@@ -107,4 +107,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `1a535e3` | Rotate `MacBookPro16,2` SMBIOS (`Serial`/`MLB`/`UUID`) via Acidanthera `macserial` and enable `AdviseFeatures = True` |
 | `7c83a27` | Mark Apple Account / iServices verified working in `README.md` |
 | `4f6652d` | Fix 60 Hz ↔ 144 Hz internal eDP link training & live refresh switching (`-wex-vbt-panel-fallback`, `-wex-edp-no-tps4`, `-wex-edp-refresh-modeset`, i915 TGL-H eDP training sequence) in `WhateverXe` and `OC/config.plist`; remove 144 Hz-only EDID lock |
-| *(latest)* | Switch main EFI to verified Dual-GPU Optimus (`XeGfx v0.3.2` Intel Xe Metal 3 + `NullMoth v3.4.1` NVIDIA RTX 3050 Metal 3, `AMFIPass 1.4.1`, `xegfxdual=1`) |
+| `648ce00` | Switch main EFI to verified Dual-GPU Optimus (`XeGfx v0.3.2` Intel Xe Metal 3 + `NullMoth v3.4.1` NVIDIA RTX 3050 Metal 3, `AMFIPass 1.4.1`, `xegfxdual=1`) |
+| *(latest)* | Enable verified S0ix Deep Idle sleep/wake (`SSDT-DEEPIDLE.aml`, `S0ixStandby v0.13.1`, `DeepIdleInputWake v1.1.1`, `-xefbsleep`, `xeintelfbpower=229376` DC9, PCIe L1.2 & device D3 power-gating) |
