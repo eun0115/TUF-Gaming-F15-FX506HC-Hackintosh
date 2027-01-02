@@ -802,6 +802,20 @@
 				I2F1ZGlv
 				</data>
 			</dict>
+			<key>PciRoot(0x0)/Pci(0x1C,0x0)/Pci(0x0,0x0)</key>
+			<dict>
+				<key>built-in</key>
+				<data>
+				AQ==
+				</data>
+			</dict>
+			<key>PciRoot(0x0)/Pci(0x1D,0x0)/Pci(0x0,0x0)</key>
+			<dict>
+				<key>built-in</key>
+				<data>
+				AQ==
+				</data>
+			</dict>
 			<key>PciRoot(0x0)/Pci(0x1f,0x3)</key>
 			<dict>
 				<key>alc-verbs</key>
@@ -1869,7 +1883,7 @@
 			<integer>1537</integer>
 			<key>ROM</key>
 			<data>
-			hlIY+d7Z
+			WBEiPezv
 			</data>
 			<key>SpoofVendor</key>
 			<true/>
