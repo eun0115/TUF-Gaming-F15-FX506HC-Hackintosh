@@ -827,13 +827,6 @@
 			</dict>
 			<key>PciRoot(0x0)/Pci(0x2,0x0)</key>
 			<dict>
-				<key>AAPL00,override-no-connect</key>
-				<data>
-				AP///////wANriEVAAAAAAEeAQSlIhN4Ayhll1lUjice
-				UFQAAAABAQEBAQEBAQEBAQEBAQEBnoWAoHA4PkAwIKUA
-				WMEQAAAYAAAAEAAAAAAAAAAAAAAAAAAAAAAA/QCQkKWl
-				IgEKICAgICAgAAAA/gBOMTU2SFJBLUVBMQogAHA=
-				</data>
 				<key>framebuffer-patch-enable</key>
 				<data>
 				AQAAAA==
@@ -1799,7 +1792,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -igfxdvmt -vi2c-force-polling -lilubetaall -btleadv -wex-skip-gputicks -wex-tgl-edp-keep -wex-tgl-throttle-guard -wex-tgl-edp-force -wex-noccs -wex-no-video -wex-tgl-hold-render-wake</string>
+				<string>-v debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -igfxdvmt -vi2c-force-polling -lilubetaall -btleadv -wex-skip-gputicks -wex-tgl-edp-keep -wex-tgl-throttle-guard -wex-tgl-edp-force -wex-noccs -wex-no-video -wex-tgl-hold-render-wake -wex-edp-max-lanes -wex-edp-clock-order -wex-edp-aux-hold -wex-edp-tps-late -wex-edp-late-config -wex-edp-no-assr -wex-edp-refresh-modeset -wex-edp-no-tps4 -wex-vbt-panel-fallback</string>
 				<key>csr-active-config</key>
 				<data>
 				AwgAAA==
