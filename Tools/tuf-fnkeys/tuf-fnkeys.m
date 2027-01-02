@@ -323,8 +323,15 @@ static void handleDisplayOff(void) {
     }
 }
 
-/* F11: Real System Sleep (S0ix Deep Idle via pmset sleepnow) */
+/* F11: Real System Sleep (S0ix Deep Idle via pmset sleepnow, 5s spam guard) */
 static void handleSafeSleep(void) {
+    static NSTimeInterval lastSleepTrigger = 0;
+    NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
+    if (now - lastSleepTrigger < 5.0) {
+        NSLog(@"F11 Sleep: ignored rapid repeat (%.1fs)", now - lastSleepTrigger);
+        return;
+    }
+    lastSleepTrigger = now;
     NSLog(@"F11 Sleep: triggering pmset sleepnow");
     showHUD(@"moon.fill", @"Sleeping...");
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)),

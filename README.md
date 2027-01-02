@@ -59,7 +59,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 
 ## Next Up / Optional Polish
 
-1. **Clean Up Verbose Boot** — Optionally remove `-v` from `boot-args` for a clean Apple boot logo (and optionally add `xeintelfbblmin=0` if you want `F6` / minimum brightness to go pitch-black instead of very dim).
+- Everything on the hardware checklist (aside from unsupported Tiger Lake Thunderbolt 4 tunneling) is now verified working and finalized!
 
 ---
 
@@ -105,4 +105,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `648ce00` | Switch main EFI to verified Dual-GPU Optimus (`XeGfx v0.3.2` Intel Xe Metal 3 + `NullMoth v3.4.1` NVIDIA RTX 3050 Metal 3, `AMFIPass 1.4.1`, `xegfxdual=1`) |
 | `fee58f4` | Enable verified S0ix Deep Idle sleep/wake (`SSDT-DEEPIDLE.aml`, `S0ixStandby v0.13.1`, `DeepIdleInputWake v1.1.1`, `-xefbsleep`, `xeintelfbpower=229376` DC9, PCIe L1.2 & device D3 power-gating) |
 | `e8c8a10` | Enable verified RTX 3050 idle GC6 power saving (`nvrmgc6=1`) alongside S0ix Deep Idle sleep/wake |
-| *(latest)* | Fix `Fn+F10` I2C trackpad toggle (`_Q22` `TPFG = One` + 400 ms debounce → `0x0428`, swallow duplicate `Ctrl+Win+F24` macro) and switch `Fn+F11` to real S0ix Sleep (`pmset sleepnow`) |
+| `b5a8509` | Fix `Fn+F10` I2C trackpad toggle (`_Q22` `TPFG = One` + 400 ms debounce → `0x0428`, swallow duplicate `Ctrl+Win+F24` macro) and switch `Fn+F11` to real S0ix Sleep (`pmset sleepnow`) |
+| *(latest)* | Remove `-v` verbose boot, add `xeintelfbblmin=0` for full pitch-black `Fn+F6` backlight off, and add 5 s spam guard to `Fn+F11` sleep in `Tools/tuf-fnkeys` |
