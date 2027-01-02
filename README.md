@@ -11,7 +11,7 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | **Laptop / Board** | ASUS TUF Gaming F15 (`FX506HC`, HM570) | BIOS `FX506HC.316` (2025-06-17) |
 | **CPU** | Intel Core i5-11400H (6C/12T, Tiger Lake-H) | `Cpuid1Data` spoofed (`MacBookPro16,2`) |
 | **iGPU** | Intel UHD Graphics (Tiger Lake-H45, 16 EU) | `8086:9A68` (`\_SB.PC00.GFX0` → `IGPU`) |
-| **dGPU** | NVIDIA GeForce RTX 3050 Laptop GPU | `10DE:25A2` (`\_SB.PC00.PEG1.PEGP`) — *Unsupported in macOS* |
+| **dGPU** | NVIDIA GeForce RTX 3050 Laptop GPU (4 GB, PCIe x8) | `10DE:25A2` (`\_SB.PC00.PEG1.PEGP`) — **Metal 3 via NullMoth `v3.4.1`** |
 | **Display** | 15.6" 1920×1080 Internal eDP (`CMN1521`) | Connected to Intel iGPU |
 | **Wi-Fi** | Intel Wi-Fi 6E AX210 160MHz | `8086:2725` (`\_SB.PC00.RP08.PXSX`) |
 | **Bluetooth** | Intel Wireless Bluetooth | `8087:0032` (USB) |
@@ -35,7 +35,10 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Bluetooth (`8087:0032`)** — Controller active via `IntelBluetoothFirmware` + `IntelBTPatcher` + `BlueToolFixup`.
 - [x] **Battery & Power Status** — Battery percentage, charging state, and cycle info reporting via `SMCBatteryManager`.
 - [x] **NVMe Storage** — Both internal NVMe drives detected (`NVMeFix`).
-- [x] **Graphics Acceleration (`Intel UHD 8086:9A68`)** — Full **Metal 2** acceleration with **1536 MB** VRAM, **1920×1080 @ 144.00 Hz**, **30-Bit Color (`ARGB2101010`)**, full host RPS boost clocks (**1200–1450 MHz**), and internal brightness control via patched `WhateverXe 0.9.0` + `WhateverXe-Graphics 0.4.6` + `AMFIAnchor 0.1.2` (`XELPSmallGTQualified = Yes`, `TGLAcceleratorAdmissionReady = Yes`, `WhateverXeSkipGPUTicks = Yes`, `TGLThrottleGuardRouted = Yes`, `-wex-tgl-hold-render-wake`, `-wex-noccs`, `-wex-no-video`), confirmed working cleanly alongside Chrome and `ForbiddenItlwm`.
+- [x] **Dual-GPU Optimus (`Intel Xe 8086:9A68` + `NVIDIA RTX 3050 10DE:25A2`)** — **Verified working!**
+  - **Intel Xe Graphics (`8086:9A68`, `lowPower = true`)** drives the desktop, **1920×1080 @ 144 / 90 / 60 / 48 Hz** internal display, zero-copy tiled scanout, **Metal 3** (`12288 MB` dynamic), GuC SLPC boost clocks (`1050–1450 MHz`), and **VideoToolbox hardware decode/encode (H.264 / HEVC / VP9 / AV1)** via `XeGfx v0.3.2` (`device-id = FFFF0000`, `xegfxboot=1 xegfxdual=1`).
+  - **NVIDIA GeForce RTX 3050 Laptop GPU (`10DE:25A2`, 4 GB, `lowPower = false`)** runs beside it as a high-performance **Metal 3** discrete GPU (`NVK GA107-A`) via `NullMoth v3.4.1` (`nvfb=1 nvaccel=1 nvfbheads=4 -nvkmsnosmooth`, `AAPL,iokit-ignore-ndrv = <01000000>`, `AMFIPass 1.4.1`, `csr-active-config = 430A0000`). Both GPUs verified passing Metal 3 compute (`1M×64 FMA`: `9.21 ms` Intel Xe / `7.59 ms` RTX 3050).
+  - *(Note: prior `WhateverXe 0.9.0` + `AMFIAnchor` iGPU-only EFI with 60 Hz ↔ 144 Hz eDP fix is preserved in git at commit `4f6652d`.)*
 - [x] **Wi-Fi & AirDrop (`Intel AX210`)** — Native macOS Wi-Fi menu bar, WPA3, **AirDrop**, and **automatic cold-boot auto-connect confirmed working** via `ForbiddenItlwm.kext` (`0.8.0-alpha.2`, Sequoia `15.8.5 / 24H350` build) + `BTLEAdvFixup.kext` (`0.9.15`) + `-btleadv` + automatic once-per-boot Wi-Fi kickstart in `Tools/tuf-fnkeys/tuf-fnkeys.m`.
 - [x] **Built-in HDMI Port (`DDI B` / `AppleIntelFramebuffer@1`)** — **Verified working** directly on Intel UHD iGPU! Installed 8-bit Force-RGB Display Override (`Tools/display-override/DisplayProductID-1` → `/Library/Displays/Contents/Resources/Overrides/DisplayVendorID-4824/DisplayProductID-1`) to fix YCbCr magenta/cyan chroma inversion and broken `1920×1200@30Hz` TV default.
 - [x] **Display Brightness & Volume Hotkeys (`F1–F3`, `F7–F8`)** — Volume (`F1–F3`) and **full 100% internal brightness** (`F7–F8` via `SSDT-PNLF` + `BrightnessKeys` + `WhateverXe` `#325` PWM duty scaling for `0x17700 = 96000`) confirmed working.
@@ -48,12 +51,11 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
 
 ### In Progress / Needs Verification
-- [ ] **NVIDIA RTX 3050 dGPU power-off (`10DE:25A2`)** — Previously marked working, but it only hid the device: `PGOF` aborted on every boot with `AE_AML_UNINITIALIZED_LOCAL` because `PEGP._INI` runs before the EC sets `ECOK`, so the dGPU stayed powered with its PCIe link up. `SSDT-Disable_GPU_PEG1.aml` now sets `ECOK` around the `PGOF` call. Boot-tested once: the `PGOF` error is gone and macOS no longer enumerates the dGPU or its HDAU. Still open: `PEG1` keeps reporting its old link status, so the actual power cut is not directly confirmed.
+- [ ] **RTX 3050 Idle Power Saving (`nvrmgc6=1` GC6 Sleep)** — Optional next step via `XeGfx v0.3.2` `instalar.sh mux` + `nvrmgc6=1` so the RTX 3050 sleeps/powers off automatically on battery when idle.
 - [ ] **Function Keys (`F6`, `F10`, `F11`)** — `F4` Mic Mute HUD is verified working. `F10` trackpad toggle does not trigger yet (needs PS/2 scan code capture); `F6` (safe instant-wake backlight toggle via `DisplayServicesSetBrightness`) and `F11` (safe Lock Screen + backlight off via `SACLockScreenImmediate`) remain to be verified.
-- [ ] **Sleep / Wake** — `F11` uses safe Lock Screen + backlight off (`SACLockScreenImmediate`); S3 lid sleep untested (note: eDP Phase 1/2 retrain on wake is a known `WhateverXe` limitation).
+- [ ] **Sleep / Wake** — `F11` uses safe Lock Screen + backlight off (`SACLockScreenImmediate`); S3/Deep Idle sleep with `XeGfx` + `NullMoth` (`-xefbsleep`) untested.
 
 ### Not Working / Unsupported
-- [ ] **NVIDIA RTX 3050 Acceleration** — Permanently unsupported in macOS (no Ampere drivers); disabled via ACPI + `DeviceProperties`.
 - [ ] **Native Thunderbolt 4 / USB4 PCIe Tunneling (`TDM0` `8086:9A1F`) & USB-C Video Output** — TBT4 tunneling is unsupported on x86 macOS (`AppleThunderboltNHI` lacks Tiger Lake USB4 SCM support). USB-C/Thunderbolt SuperSpeed **data** (`TXHC` `8086:9A17`) works cleanly; USB-C video output is left out of scope in favor of the built-in HDMI port.
 
 ---
@@ -104,4 +106,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `19244b5` | Mark Ethernet (`RP15`) and Wi-Fi (`RP08`) `built-in = <01>` and align `ROM` with `en0` MAC for iServices |
 | `1a535e3` | Rotate `MacBookPro16,2` SMBIOS (`Serial`/`MLB`/`UUID`) via Acidanthera `macserial` and enable `AdviseFeatures = True` |
 | `7c83a27` | Mark Apple Account / iServices verified working in `README.md` |
-| *(latest)* | Fix 60 Hz ↔ 144 Hz internal eDP link training & live refresh switching (`-wex-vbt-panel-fallback`, `-wex-edp-no-tps4`, `-wex-edp-refresh-modeset`, i915 TGL-H eDP training sequence) in `WhateverXe` and `OC/config.plist`; remove 144 Hz-only EDID lock |
+| `4f6652d` | Fix 60 Hz ↔ 144 Hz internal eDP link training & live refresh switching (`-wex-vbt-panel-fallback`, `-wex-edp-no-tps4`, `-wex-edp-refresh-modeset`, i915 TGL-H eDP training sequence) in `WhateverXe` and `OC/config.plist`; remove 144 Hz-only EDID lock |
+| *(latest)* | Switch main EFI to verified Dual-GPU Optimus (`XeGfx v0.3.2` Intel Xe Metal 3 + `NullMoth v3.4.1` NVIDIA RTX 3050 Metal 3, `AMFIPass 1.4.1`, `xegfxdual=1`) |

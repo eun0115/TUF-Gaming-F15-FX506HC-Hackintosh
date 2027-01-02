@@ -26,7 +26,7 @@
 				<key>Comment</key>
 				<string>SSDT-Disable_GPU_PEG1.aml</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>Path</key>
 				<string>SSDT-Disable_GPU_PEG1.aml</string>
 			</dict>
@@ -774,32 +774,9 @@
 		<dict>
 			<key>PciRoot(0x0)/Pci(0x1,0x0)/Pci(0x0,0x0)</key>
 			<dict>
-				<key>IOName</key>
-				<string>#display</string>
-				<key>class-code</key>
-				<data>
-				/////w==
-				</data>
-				<key>disable-gpu</key>
+				<key>AAPL,iokit-ignore-ndrv</key>
 				<data>
 				AQAAAA==
-				</data>
-				<key>name</key>
-				<data>
-				I2Rpc3BsYXk=
-				</data>
-			</dict>
-			<key>PciRoot(0x0)/Pci(0x1,0x0)/Pci(0x0,0x1)</key>
-			<dict>
-				<key>IOName</key>
-				<string>#audio</string>
-				<key>class-code</key>
-				<data>
-				/////w==
-				</data>
-				<key>name</key>
-				<data>
-				I2F1ZGlv
 				</data>
 			</dict>
 			<key>PciRoot(0x0)/Pci(0x1C,0x0)/Pci(0x0,0x0)</key>
@@ -827,13 +804,9 @@
 			</dict>
 			<key>PciRoot(0x0)/Pci(0x2,0x0)</key>
 			<dict>
-				<key>framebuffer-patch-enable</key>
+				<key>device-id</key>
 				<data>
-				AQAAAA==
-				</data>
-				<key>framebuffer-stolenmem</key>
-				<data>
-				AADAAw==
+				//8AAA==
 				</data>
 			</dict>
 		</dict>
@@ -866,11 +839,29 @@
 				<key>Arch</key>
 				<string>Any</string>
 				<key>BundlePath</key>
+				<string>AMFIPass.kext</string>
+				<key>Comment</key>
+				<string>AMFI bypass for XeGfx + NullMoth</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/AMFIPass</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string>20.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>Any</string>
+				<key>BundlePath</key>
 				<string>AMFIAnchor.kext</string>
 				<key>Comment</key>
 				<string>AMFIAnchor for WhateverXe-Graphics signing CA</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/AMFIAnchor</string>
 				<key>MaxKernel</key>
@@ -888,7 +879,7 @@
 				<key>Comment</key>
 				<string>b00t0x WhateverXe-Graphics CA anchor</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>ExecutablePath</key>
 				<string></string>
 				<key>MaxKernel</key>
@@ -1428,7 +1419,7 @@
 				<key>Comment</key>
 				<string></string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/WhateverXe</string>
 				<key>MaxKernel</key>
@@ -1792,10 +1783,10 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v debug=0x100 keepsyms=1 -allow3d -disablegfxfirmware -igfxdvmt -vi2c-force-polling -lilubetaall -btleadv -wex-skip-gputicks -wex-tgl-edp-keep -wex-tgl-throttle-guard -wex-tgl-edp-force -wex-noccs -wex-no-video -wex-tgl-hold-render-wake -wex-edp-max-lanes -wex-edp-clock-order -wex-edp-aux-hold -wex-edp-tps-late -wex-edp-late-config -wex-edp-no-assr -wex-edp-refresh-modeset -wex-edp-no-tps4 -wex-vbt-panel-fallback</string>
+				<string>-v debug=0x100 keepsyms=1 -vi2c-force-polling -lilubetaall -btleadv amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0 xegfxboot=1 xegfxdual=1 nvfb=1 nvaccel=1 nvfbheads=4 -nvkmsnosmooth</string>
 				<key>csr-active-config</key>
 				<data>
-				AwgAAA==
+				QwoAAA==
 				</data>
 				<key>prev-lang:kbd</key>
 				<data>
