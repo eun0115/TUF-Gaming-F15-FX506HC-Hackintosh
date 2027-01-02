@@ -289,10 +289,10 @@
 					<array>
 						<string>;Items must be strings in the form of scanfrom=scanto (in hex)</string>
 						<string>e027=0;disable discrete fnkeys toggle</string>
-						<string>e028=0;disable discrete trackpad toggle</string>
+						<string>e028=e037;F10 ACPI _Q22 Notify 0x0428 toggles I2C trackpad natively (single fire)</string>
 						<string>e037=64;prevent physical PrtSc from toggling trackpad</string>
-						<string>e029=e037;F10 ACPI Notify 0x0429 / Macro toggles I2C trackpad natively</string>
-						<string>76=e037;F10 bare F24 fallback toggles I2C trackpad natively</string>
+						<string>e029=0;swallow duplicate F10 Ctrl+Win+F24 PS2 macro so it does not double-toggle</string>
+						<string>76=0;swallow bare F24 from F10 macro</string>
 					</array>
 					<key>HIDF12EjectDelay</key>
 					<integer>250</integer>

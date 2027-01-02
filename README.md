@@ -43,28 +43,23 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 - [x] **Built-in HDMI Port (`DDI B` / `AppleIntelFramebuffer@1`)** — **Verified working** directly on Intel UHD iGPU! Installed 8-bit Force-RGB Display Override (`Tools/display-override/DisplayProductID-1` → `/Library/Displays/Contents/Resources/Overrides/DisplayVendorID-4824/DisplayProductID-1`) to fix YCbCr magenta/cyan chroma inversion and broken `1920×1200@30Hz` TV default.
 - [x] **Display Brightness & Volume Hotkeys (`F1–F3`, `F7–F8`)** — Volume (`F1–F3`) and **full 100% internal brightness** (`F7–F8` via `SSDT-PNLF` + `BrightnessKeys` + `WhateverXe` `#325` PWM duty scaling for `0x17700 = 96000`) confirmed working.
 - [x] **Internal Panel Live Refresh Rate Switching (`CMN1521` 144 Hz ↔ 60 Hz)** — **Verified working** with fast, error-free full eDP link retraining (`TPS1 → TPS3 → 77 77 81`) via patched `WhateverXe` (`-wex-vbt-panel-fallback` for TGL Combo PHY `TGLHBR` swing/pre-emphasis tables, `-wex-edp-no-tps4` to block illegal DP 1.4 TPS4 on DP 1.2 `0x003=0xC1`, `-wex-edp-refresh-modeset`, `-wex-edp-max-lanes`, `-wex-edp-clock-order`, `-wex-edp-aux-hold`, `-wex-edp-tps-late`, `-wex-edp-late-config`, `-wex-edp-no-assr`); default ColorSync profile set to **sRGB IEC61966-2.1**.
-- [x] **Function Keys (`F1–F5`, `F7–F9`, `F12`)** — Volume (`F1–F3`), Mic Mute HUD (`F4`), Aura RGB (`F5` via WMI `0x00100056`), Brightness (`F7–F8`), Change Display (`F9`), and Airplane Mode (`F12`) confirmed working!
+- [x] **Function Keys (`F1–F12`, `Fn+Arrows`)** — **All confirmed working!** Volume (`F1–F3`), Mic Mute HUD (`F4`), Aura RGB (`F5`, `Fn+Left/Right` via WMI `0x00100056`), Display Backlight Off/On (`F6`), Brightness (`F7–F8`), Change Display (`F9`), I2C Trackpad Toggle (`F10` via `_Q22` `TPFG = One` + 400 ms debounce → `0x0428` → `e028=e037`, duplicate `Ctrl+Win+F24` swallowed), Real S0ix Sleep (`F11` via `pmset sleepnow` + HUD), Airplane Mode (`F12`), and Keyboard Backlight (`Fn+Up/Down` via WMI `0x00050021`).
 - [x] **USB Port Mapping (`UTBMap.kext`)** — Verified working: hardware-exact `UTBMap.kext` derived from OEM `xh_thdd4` ACPI (`XHCI` 9 ports: `HS01–04`, `HS07`, `HS14`, `SS01–03`; `TXHC` 1 port: `SS01` Type-C+Sw). All 3× USB 3.2 Type-A ports and USB-C/Thunderbolt SuperSpeed data (`TXHC.SS01`) active under the 15-port limit.
 - [x] **Webcam** — Built-in `USB2.0 HD UVC WebCam` on `XHCI.HS07` (Internal, `255`) confirmed working out of the box.
 - [x] **System Stability (Chrome / GPU Hard Freezes Fixed)** — Eliminated full-system lockups (dead USB/keyboard/display, no panic) by adding `-wex-tgl-hold-render-wake`, `-wex-noccs`, and `-wex-no-video` to patched `WhateverXe` (`322ba89`), keeping full Metal 2 acceleration and 1200–1450 MHz host RPS GPU boost clocks.
 - [x] **Apple Account / iServices** — Confirmed signed in and working cleanly after injecting `built-in = <01>` on Ethernet (`RP15.PXSX`) and Wi-Fi (`RP08.PXSX`), aligning `ROM` with the hardware MAC, enabling `AdviseFeatures = True`, and rotating to a clean `MacBookPro16,2` SMBIOS (`19244b5`, `1a535e3`).
 - [x] **Sleep / Wake (S0ix Deep Idle)** — **Verified working!** Real Modern Standby (`IOPMDeepIdleSupported = Yes`, `IOPMSystemSleepType = 7`) via `SSDT-DEEPIDLE.aml` + `S0ixStandby.kext` (`v0.13.1`) + `DeepIdleInputWake.kext` (`v1.1.1`) + `XeGfx` DC9 (`-xefbsleep xeintelfbpower=229376`) + S0ix PCIe/device power gating (`-s0ixnogpureset -s0ixd3 -s0ixl12 -s0ixclkpm -s0ixwifipm -s0ixhdapm s0ixhdapg=0 -s0ixlpssd3 -s0ixlanpm -s0ixtpmidle -s0ixpwrbtnwake`). Fans stop completely on lid close (`CC7 = 99%`, `PC3 = 99%`, all NVMe/Wi-Fi/LAN links in L1.2 + HDA/I2C/TPM/driverless PCI in D3), fast wake (< 1 s) with display, brightness, trackpad, audio, Wi-Fi, and both GPUs (`XeGfx` + `NullMoth`) resuming cleanly.
-- [x] **RTX 3050 Idle Power Saving (`nvrmgc6=1` GC6 Sleep)** — **Verified working!** Installed `XeGfx v0.3.2` GC6-capable `NVRM`/`NVRMFB` (`instalar.sh mux`) + `nvrmgc6=1`. RTX 3050 enters GC6 in `~69 ms`, wakes on demand in `~400 ms` (`Failures = 0`, NVRAM guard `nvrm-gc6-starts = %00`), and survives S0ix Deep Idle sleep/wake cleanly. *(Note: full rail power-cut is safely skipped because ASUS BIOS exposes `IOPCIHotPlug = Yes` on `PEG1`.)*
+- [x] **RTX 3050 Idle Power Saving (`nvrmgc6=1` GC6 Sleep)** — **Verified working!** Installed `XeGfx v0.3.2` GC6-capable `NVRM`/`NVRMFB` (`instalar.sh mux`) + `nvrmgc6=1` + `/Library/GPUBundles/nvmtl-xe/ml-on-intel` (keeps background Core ML / Vision on Intel Xe). RTX 3050 enters GC6 in `~69 ms`, wakes on demand in `~400 ms` (`Failures = 0`, NVRAM guard `nvrm-gc6-starts = %00`), and survives S0ix Deep Idle sleep/wake cleanly. *(Note: full rail power-cut is safely skipped because ASUS BIOS exposes `IOPCIHotPlug = Yes` on `PEG1`.)*
 - [x] **AMFIAnchor (`0.1.2`)** — Loaded and active (`InstallStatus = 1`, `b00t0x` CA trusted).
-
-### In Progress / Needs Verification
-- [ ] **Function Keys (`F6`, `F10`, `F11`)** — `F4` Mic Mute HUD is verified working. `F10` trackpad toggle does not trigger yet (needs PS/2 scan code capture); `F6` (safe instant-wake backlight toggle via `DisplayServicesSetBrightness`) and `F11` (currently safe Lock Screen + backlight off via `SACLockScreenImmediate`) remain to be verified.
 
 ### Not Working / Unsupported
 - [ ] **Native Thunderbolt 4 / USB4 PCIe Tunneling (`TDM0` `8086:9A1F`) & USB-C Video Output** — TBT4 tunneling is unsupported on x86 macOS (`AppleThunderboltNHI` lacks Tiger Lake USB4 SCM support). USB-C/Thunderbolt SuperSpeed **data** (`TXHC` `8086:9A17`) works cleanly; USB-C video output is left out of scope in favor of the built-in HDMI port.
 
 ---
 
-## Next Up / Polish Queue
+## Next Up / Optional Polish
 
-1. **Fix `F10` Trackpad Toggle & Verify `F6`/`F11`** — Capture `Fn+F10` PS/2 scan code and confirm `F6`/`F11` wake.
-2. **Optional Cleanup** — Remove temporary `FreezeRecorder` LaunchDaemon (`/Users/Shared/FreezeRecorder`, ~261 MB) and optionally re-enable Chrome hardware acceleration.
-3. **Clean Up Verbose Boot** — Remove `-v` from `boot-args` once everything is finalized.
+1. **Clean Up Verbose Boot** — Optionally remove `-v` from `boot-args` for a clean Apple boot logo (and optionally add `xeintelfbblmin=0` if you want `F6` / minimum brightness to go pitch-black instead of very dim).
 
 ---
 
@@ -109,4 +104,5 @@ OpenCore EFI and hardware-tracking repository for **ASUS TUF Gaming F15 FX506HC*
 | `4f6652d` | Fix 60 Hz ↔ 144 Hz internal eDP link training & live refresh switching (`-wex-vbt-panel-fallback`, `-wex-edp-no-tps4`, `-wex-edp-refresh-modeset`, i915 TGL-H eDP training sequence) in `WhateverXe` and `OC/config.plist`; remove 144 Hz-only EDID lock |
 | `648ce00` | Switch main EFI to verified Dual-GPU Optimus (`XeGfx v0.3.2` Intel Xe Metal 3 + `NullMoth v3.4.1` NVIDIA RTX 3050 Metal 3, `AMFIPass 1.4.1`, `xegfxdual=1`) |
 | `fee58f4` | Enable verified S0ix Deep Idle sleep/wake (`SSDT-DEEPIDLE.aml`, `S0ixStandby v0.13.1`, `DeepIdleInputWake v1.1.1`, `-xefbsleep`, `xeintelfbpower=229376` DC9, PCIe L1.2 & device D3 power-gating) |
-| *(latest)* | Enable verified RTX 3050 idle GC6 power saving (`nvrmgc6=1`) alongside S0ix Deep Idle sleep/wake |
+| `e8c8a10` | Enable verified RTX 3050 idle GC6 power saving (`nvrmgc6=1`) alongside S0ix Deep Idle sleep/wake |
+| *(latest)* | Fix `Fn+F10` I2C trackpad toggle (`_Q22` `TPFG = One` + 400 ms debounce → `0x0428`, swallow duplicate `Ctrl+Win+F24` macro) and switch `Fn+F11` to real S0ix Sleep (`pmset sleepnow`) |

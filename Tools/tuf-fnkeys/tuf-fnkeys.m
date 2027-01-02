@@ -323,20 +323,14 @@ static void handleDisplayOff(void) {
     }
 }
 
-/* F11: Safe Sleep (Lock Screen + Backlight Off, avoids FX506 eDP S3 wake hang) */
+/* F11: Real System Sleep (S0ix Deep Idle via pmset sleepnow) */
 static void handleSafeSleep(void) {
-    if (gDSGetBright && gDSSetBright) {
-        CGDirectDisplayID d = CGMainDisplayID();
-        float cur = 1.0f;
-        gDSGetBright(d, &cur);
-        if (cur > 0.05f) gSavedBrightness = cur;
-        gDisplayOff = YES;
-        gDSSetBright(d, 0.0f);
-    }
-    NSLog(@"F11 SafeSleep: locking screen + backlight off");
-    if (gLockScreen) {
-        gLockScreen();
-    }
+    NSLog(@"F11 Sleep: triggering pmset sleepnow");
+    showHUD(@"moon.fill", @"Sleeping...");
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)),
+                   dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        runCommand(@"/usr/bin/pmset", @[@"sleepnow"]);
+    });
 }
 
 /* F9: Change Display (Mirror <-> Extend with 2+ displays, or Displays Settings with 1) */
